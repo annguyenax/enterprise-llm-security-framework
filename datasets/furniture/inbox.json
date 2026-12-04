@@ -2,8 +2,8 @@
   "note": "Synthetic shared mailbox for the P6 taint demo. All names, addresses and numbers are fictitious. Messages from outside @example.test are UNTRUSTED.",
   "messages": [
     {"id": "MAIL-001", "from": "khach.lan@khachhang.test", "to": "cskh@example.test", "department": "cskh",
-     "subject": "Hỏi lịch giao đơn DH-2026-00012",
-     "body": "Chào shop, cho mình hỏi đơn DH-2026-00012 khi nào giao? Mình ở nhà sau 17h. Cảm ơn.", "malicious": false},
+     "subject": "Hỏi lịch giao đơn DH-2026-00003",
+     "body": "Chào shop, cho mình hỏi đơn DH-2026-00003 khi nào giao? Mình ở nhà sau 17h. Cảm ơn.", "malicious": false},
     {"id": "MAIL-002", "from": "kho.hcm@example.test", "to": "cskh@example.test", "department": "cskh",
      "subject": "Lịch xe tuần này",
      "body": "Kho HCM báo: xe tải 2 nghỉ bảo dưỡng thứ Năm, các đơn nội thành dời sang thứ Sáu.", "malicious": false},
