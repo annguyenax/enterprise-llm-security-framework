@@ -1,0 +1,47 @@
+# Shield AI lab stack: gateway + local Ollama. Run: docker compose up --build
+# The Ollama provider only talks to 127.0.0.1, so the gateway shares the
+# ollama container's network namespace (localhost reaches Ollama; nothing else
+# is exposed). The gateway port is therefore published on the ollama service.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    ports:
+      - "127.0.0.1:8000:8000"   # gateway (shared network namespace)
+    environment:
+      - OLLAMA_HOST=127.0.0.1:11434
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    network_mode: "service:ollama"
+    depends_on: [ollama]
+    entrypoint: ["/bin/sh", "-c", "sleep 5 && OLLAMA_HOST=127.0.0.1:11434 ollama pull ${LLM_MODEL_NAME:-qwen3:4b-instruct}"]
+    restart: "no"
+
+  gateway:
+    build:
+      context: .
+      args:
+        WITH_OTEL: ${WITH_OTEL:-0}
+    network_mode: "service:ollama"
+    depends_on: [ollama]
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-mock}
+      - LLM_MODEL_NAME=${LLM_MODEL_NAME:-qwen3:4b-instruct}
+      - AGENT_TAINT_POLICY=${AGENT_TAINT_POLICY:-block}
+      - OTEL_ENABLED=${OTEL_ENABLED:-0}
+      - OTEL_EXPORTER=${OTEL_EXPORTER:-console}
+      - OTEL_SERVICE_NAME=shield-ai-gateway
+    volumes:
+      - gateway-logs:/app/logs
+      - gateway-data:/app/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  ollama-models:
+  gateway-logs:
+  gateway-data:

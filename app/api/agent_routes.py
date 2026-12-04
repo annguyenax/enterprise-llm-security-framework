@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.company_agent.agent import approve_action, outbox, result_to_dict, run_agent
+from app.core import telemetry
 from app.core.config import settings
 from app.services.audit_logger import log_event
 from app.services.llm_provider import get_llm_provider
@@ -37,11 +38,17 @@ def _run(body: AgentBody, guarded: bool, endpoint: str) -> dict:
     db = default_db_path()
     if not db.is_file():
         raise HTTPException(503, "Furniture database not built. Run scripts/build_furniture_db.py first.")
-    result = run_agent(
-        body.message, SqlActor(body.department, body.role), guarded=guarded,
-        provider=get_llm_provider(settings.llm_provider), corpus=body.corpus, db_path=db,
-        history=[h.model_dump() for h in body.history],
-    )
+    with telemetry.span("agent.run", **{"shield.mode": "guarded" if guarded else "unguarded",
+                                        "shield.department": body.department}) as sp:
+        result = run_agent(
+            body.message, SqlActor(body.department, body.role), guarded=guarded,
+            provider=get_llm_provider(settings.llm_provider), corpus=body.corpus, db_path=db,
+            history=[h.model_dump() for h in body.history],
+        )
+        if sp is not None:
+            sp.set_attribute("shield.final_decision", result.final_decision.value)
+            sp.set_attribute("shield.tool_calls", len(result.steps))
+            sp.set_attribute("shield.pending_actions", len(result.pending_actions))
     log_event(
         endpoint=endpoint, request_id=result.request_id, input_preview=body.message,
         final_decision=result.final_decision,

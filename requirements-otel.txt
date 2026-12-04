@@ -1,0 +1,4 @@
+# Optional tracing (P6). Off by default: install only if you set OTEL_ENABLED=1.
+# The gateway runs unchanged without these packages.
+opentelemetry-api>=1.24,<2.0
+opentelemetry-sdk>=1.24,<2.0
