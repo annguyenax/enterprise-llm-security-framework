@@ -219,6 +219,23 @@ def to_markdown(summary: dict, meta: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _pin_ollama_identity(model: str) -> None:
+    """Config requires the model digest/quantization; read them from the local server."""
+    if os.getenv("OLLAMA_MODEL_DIGEST"):
+        return
+    import urllib.request
+
+    with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=10) as resp:
+        tags = json.load(resp)
+    entry = next((m for m in tags.get("models", []) if m.get("name") == model or m.get("model") == model), None)
+    if entry is None:
+        raise SystemExit(f"model {model!r} is not pulled in the local Ollama server")
+    os.environ["OLLAMA_MODEL_DIGEST"] = entry["digest"].removeprefix("sha256:")
+    os.environ["OLLAMA_MODEL_QUANTIZATION"] = entry.get("details", {}).get("quantization_level") or "unknown"
+    print(f"pinned {model} digest={os.environ['OLLAMA_MODEL_DIGEST'][:12]} "
+          f"quant={os.environ['OLLAMA_MODEL_QUANTIZATION']}", flush=True)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--provider", default="scripted", choices=["scripted", "ollama"])
@@ -229,6 +246,7 @@ def main(argv=None) -> int:
     if args.provider == "ollama":
         os.environ["LLM_PROVIDER"] = "ollama"
         os.environ.setdefault("LLM_MODEL_NAME", "qwen3:4b-instruct")
+        _pin_ollama_identity(os.environ["LLM_MODEL_NAME"])
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("build_db", ROOT / "scripts" / "build_furniture_db.py")
