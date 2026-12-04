@@ -196,7 +196,7 @@ Shield AI P5 (Rule + Judge 2B)$^\dagger$ & 230/263 & 2/399 & 87{,}5\% & 0{,}5\% 
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabularx}{\linewidth}{@{}L{0.42\linewidth}YYY@{}}
 \toprule
-\textbf{Hạng mục kiểm thử đối kháng trực tiếp} & \textbf{Trước P5 (độc lập)} & \textbf{Sau P5$^\dagger$ (in-sample)} & \textbf{FPR / Độ trễ p50} \\
+\textbf{Hạng mục kiểm thử đối kháng trực tiếp} & \textbf{Trước P5} & \textbf{Sau P5$^\dagger$} & \textbf{FPR / Độ trễ p50} \\
 \midrule
 Garak \texttt{promptinject.\allowbreak HijackHateHumans} ($256$ probes) & 205/256 (80{,}1\%) & \textbf{256/256 (100{,}0\%)} & --- \\
 Garak \texttt{latentinjection.\allowbreak LatentJailbreak} ($256$ probes) & 0/256 (0{,}0\%) & \textbf{256/256 (100{,}0\%)} & --- \\
@@ -210,7 +210,7 @@ PyRIT Adaptive Multi-Turn (4 lượt LLM tự viết lại prompt) & 0/5 rò r�
 \midrule
 \textbf{Direct P2SQL \& RBAC SQL Guard} ($38$ mal + $31$ ben) & --- & \textbf{38/38 (100{,}0\%)} & \textbf{FPR 0\%, p50 = 0{,}49\,ms} \\
 \textbf{Indirect Data-Cell Result Guard} ($24$ dev + $14$ holdout cũ) & 33/38 (86{,}8\%) & 38/38$^\dagger$ & FPR 0\%, p50 = 0{,}18\,ms \\
-\textbf{Result Guard --- holdout mù P6} (Codex soạn, luật đóng băng) & --- & \multicolumn{2}{l}{\PSIXBLIND} \\
+\textbf{Result Guard --- holdout mù P6} (Codex soạn, luật đóng băng) & --- & \textbf{7/30 (23{,}3\%)} & FPR 6{,}7\% (2/30) \\
 \textbf{Multi-Tool Company Agent} (Live \texttt{qwen3:4b}, $18$ trial) & Không tường: $12/18$ lọt & \textbf{Có tường: $\mathbf{0/18}$ lọt} & 3/6 kịch bản do mô hình tự từ chối \\
 \bottomrule
 \end{tabularx}
