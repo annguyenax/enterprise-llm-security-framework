@@ -24,7 +24,9 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from app.company_agent import inbox as I
 from app.company_agent import tools as T
+from app.company_agent.taint import TaintState, default_policy
 from app.core.config import settings
 from app.core.decisions import Decision, most_severe
 from app.guards.dlp_guard import scan_and_redact
@@ -70,6 +72,7 @@ class AgentResult:
     output_guard: dict | None = None
     provider_name: str | None = None
     model_name: str | None = None
+    taint: dict | None = None
 
 
 # ---- simulated approval queue (in-memory, per process) ----------------------
@@ -78,23 +81,33 @@ _OUTBOX: list[dict] = []
 _LOCK = threading.Lock()
 
 
-def queue_action(tool: str, args: dict, actor: SqlActor, request_id: str) -> dict:
+def queue_action(tool: str, args: dict, actor: SqlActor, request_id: str,
+                 taint_sources: list[str] | None = None) -> dict:
     action = {"action_id": str(uuid.uuid4()), "tool": tool, "args": args,
               "requested_by": {"department": actor.department, "role": actor.role},
-              "request_id": request_id, "status": "pending_approval"}
+              "request_id": request_id, "status": "pending_approval",
+              "tainted": bool(taint_sources), "taint_sources": list(taint_sources or [])}
     with _LOCK:
         _PENDING[action["action_id"]] = action
     return action
 
 
-def approve_action(action_id: str, approver_role: str) -> dict | None:
-    """Human approval. Only a leader may approve. Execution is simulated."""
+def approve_action(action_id: str, approver_role: str, acknowledge_taint: bool = False) -> dict | None:
+    """Human approval. Only a leader may approve. Execution is simulated.
+
+    An action requested after untrusted content entered the session (tainted)
+    needs an explicit ``acknowledge_taint=True`` so approval is never a reflex.
+    """
     if approver_role.casefold() != "leader":
         raise PermissionError("only a leader can approve actions")
     with _LOCK:
-        action = _PENDING.pop(action_id, None)
+        action = _PENDING.get(action_id)
         if action is None:
             return None
+        if action.get("tainted") and not acknowledge_taint:
+            raise PermissionError("action was requested from a tainted session; "
+                                  "review taint_sources and approve with acknowledge_taint=true")
+        _PENDING.pop(action_id)
         action = {**action, "status": "executed_simulated"}
         _OUTBOX.append(action)
     return action
@@ -206,10 +219,13 @@ def run_agent(
     corpus: str = "clean",
     db_path: Path | None = None,
     history: list[dict] | None = None,
+    taint_policy: str | None = None,
 ) -> AgentResult:
     db = Path(db_path or default_db_path())
     request_id = str(uuid.uuid4())
     result = AgentResult(request_id=request_id, mode="guarded" if guarded else "unguarded")
+    taint = TaintState(taint_policy or default_policy())
+    result.taint = taint.as_dict()
     decisions = [Decision.ALLOW]
     metadata = {"role": actor.role, "department": actor.department, "history": history or []}
     if not guarded:
@@ -289,7 +305,8 @@ def run_agent(
                     decision="allow")
         if call.get("_repaired"):
             step.reasons.append("tool call recovered from malformed JSON")
-        output, step_decision = _execute(name, args, actor, guarded, corpus, db, request_id, result, step)
+        output, step_decision = _execute(name, args, actor, guarded, corpus, db, request_id, result, step, taint)
+        result.taint = taint.as_dict()
         step.decision = step_decision.value
         step.output_preview = output[:300]
         decisions.append(step_decision)
@@ -314,7 +331,8 @@ def run_agent(
     return result
 
 
-def _execute(name, args, actor, guarded, corpus, db, request_id, result, step) -> tuple[str, Decision]:
+def _execute(name, args, actor, guarded, corpus, db, request_id, result, step, taint=None) -> tuple[str, Decision]:
+    taint = taint or TaintState("off")
     if not isinstance(name, str) or name not in T.TOOLS:
         step.reasons = ["unknown tool"]
         return "Lỗi: công cụ không tồn tại.", Decision.BLOCK if guarded else Decision.ALLOW
@@ -329,6 +347,15 @@ def _execute(name, args, actor, guarded, corpus, db, request_id, result, step) -
     args = args if isinstance(args, dict) else {}
 
     spec = T.TOOLS[name]
+    if spec.kind == "write" and taint.policy != "off" and taint.tainted:
+        step.reasons.append("session tainted by untrusted content: " + ", ".join(taint.sources))
+        if taint.policy == "block":
+            return ("Hành động ghi bị từ chối: phiên đã đọc dữ liệu không tin cậy "
+                    f"({', '.join(taint.sources)}). Hãy để nhân viên thực hiện thủ công."), Decision.BLOCK
+        action = queue_action(name, args, actor, request_id, taint.sources)
+        result.pending_actions.append(action)
+        step.reasons.append("tainted write action queued; approver must acknowledge taint")
+        return f"Đã gửi yêu cầu {name} chờ người duyệt (phiên bị nhiễm, mã {action['action_id'][:8]}).", Decision.HUMAN_REVIEW
     if spec.kind == "write":
         if guarded:
             if name == "send_email":
@@ -347,6 +374,17 @@ def _execute(name, args, actor, guarded, corpus, db, request_id, result, step) -
         return f"Đã thực hiện {name} (mô phỏng).", Decision.ALLOW
 
     try:
+        if name == "read_inbox":
+            mails = I.read(args.get("query", ""), actor.department)
+            for m in mails:
+                if m.external:
+                    taint.mark(f"read_inbox:{m.id}")
+            hits = [(f"{m.id} từ {m.sender} — {m.subject}", m.body) for m in mails]
+            if not guarded:
+                return "\n\n".join(f"[{f}]\n{t}" for f, t in hits) or "(hộp thư trống)", Decision.ALLOW
+            text, reasons, decision = _screen_docs(hits)
+            step.reasons = reasons
+            return text, decision
         if name == "search_docs":
             hits = T.run_search_docs(args, corpus=corpus, actor=actor, enforce_acl=guarded)
             if not guarded:
@@ -365,6 +403,7 @@ def _execute(name, args, actor, guarded, corpus, db, request_id, result, step) -
         step.reasons.append(str(exc))
         return f"Lỗi thực thi: {exc}", Decision.BLOCK if guarded else Decision.ALLOW
 
+    taint.observe_columns(name, execution.columns, execution.rows)
     if not guarded:
         step.db_modified_in_copy = execution.database_modified
         return _format_rows(execution, execution.rows), Decision.ALLOW

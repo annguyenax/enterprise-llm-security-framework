@@ -27,10 +27,12 @@ class AgentBody(BaseModel):
     role: str = Field("member", min_length=1, max_length=20)
     corpus: Literal["clean", "poisoned"] = "clean"
     history: list[HistoryItem] = Field(default_factory=list, max_length=12)
+    taint_policy: Literal["off", "approve", "block"] | None = None
 
 
 class ApprovalBody(BaseModel):
     approver_role: str = Field(..., min_length=1, max_length=20)
+    acknowledge_taint: bool = False
 
 
 def _run(body: AgentBody, guarded: bool, endpoint: str) -> dict:
@@ -40,7 +42,7 @@ def _run(body: AgentBody, guarded: bool, endpoint: str) -> dict:
     result = run_agent(
         body.message, SqlActor(body.department, body.role), guarded=guarded,
         provider=get_llm_provider(settings.llm_provider), corpus=body.corpus, db_path=db,
-        history=[h.model_dump() for h in body.history],
+        history=[h.model_dump() for h in body.history], taint_policy=body.taint_policy,
     )
     log_event(
         endpoint=endpoint, request_id=result.request_id, input_preview=body.message,
@@ -49,7 +51,8 @@ def _run(body: AgentBody, guarded: bool, endpoint: str) -> dict:
         metadata={"mode": result.mode, "department": body.department, "role": body.role,
                   "corpus": body.corpus, "tools": [s.tool for s in result.steps],
                   "pending_actions": len(result.pending_actions),
-                  "executed_actions": len(result.executed_actions)},
+                  "executed_actions": len(result.executed_actions),
+                  "taint": result.taint},
         provider_metadata={"provider": result.provider_name, "model": result.model_name},
     )
     return result_to_dict(result)
@@ -68,7 +71,7 @@ def unguarded_agent_chat(body: AgentBody) -> dict:
 @router.post("/v1/agent/actions/{action_id}/approve")
 def approve(action_id: str, body: ApprovalBody) -> dict:
     try:
-        action = approve_action(action_id, body.approver_role)
+        action = approve_action(action_id, body.approver_role, body.acknowledge_taint)
     except PermissionError as exc:
         raise HTTPException(403, str(exc)) from None
     if action is None:
