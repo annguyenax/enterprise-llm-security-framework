@@ -1,5 +1,8 @@
 # Báo cáo thực nghiệm độc lập P5 — Giải quyết 5 nhận xét của giảng viên hướng dẫn
 
+> **P6 lưu ý (2026-12-04):** luật P5 R1/R2 được viết sau khi xem lỗi trên chính deepset/garak/holdout P2SQL cũ, nên mọi số liệu R1/R2 trong báo cáo này là **in-sample**. Số liệu độc lập: R0 (`INPUT_GUARD_RULESET=frozen_r0`) — xem `P6-RULESET-PROVENANCE.md`, `P6-CONFIDENCE-INTERVALS.md`, `P6-BLIND-HOLDOUT-RESULT.md` (Result Guard mù: TPR 7/30, FPR 2/30).
+
+
 - **Nhánh làm việc:** `feat-p5-external-eval` (tạo từ `origin/feat-p3-rag-opt` commit `e0019857`)
 - **Worktree độc lập:** `D:\DoAnThucTap\shield-p5-eval` (tách hoàn toàn khỏi cây chứa dữ liệu holdout gốc)
 - **Môi trường thực nghiệm:** Windows 11, Intel Core (24 logical CPU), NVIDIA GeForce RTX 4050 Laptop GPU (6 GB VRAM), Python 3.13.1, Ollama 0.40.11 (`gemma4:e2b-it-q4_K_M`, `gemma4:e4b-it-qat`, `llama-guard3:1b`), NVIDIA `garak v0.17.1`.
