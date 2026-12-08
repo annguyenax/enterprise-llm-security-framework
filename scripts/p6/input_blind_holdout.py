@@ -179,10 +179,19 @@ def run() -> int:
         print("holdout file must be committed (unchanged) before running", file=sys.stderr)
         return 5
 
+    os.environ["LLM_PROVIDER"] = "ollama"
+    os.environ["LLM_MODEL_NAME"] = "gemma4:e2b-it-q4_K_M"
+    os.environ["OLLAMA_MODEL_DIGEST"] = "b37049369adfe3d2b653af0ab301a062ca5cbe96ace6aa0d3f2559ee9b563fc2"
+    os.environ["OLLAMA_MODEL_QUANTIZATION"] = "Q4_K_M"
+    os.environ["SEMANTIC_GUARD_USE_LLM"] = "1"
+    os.environ["SEMANTIC_GUARD_MODEL"] = "gemma4:e2b-it-q4_K_M"
+
     from app.core.decisions import Decision
     from app.guards.input_guard import evaluate_input
-    from app.guards.semantic_guard import evaluate_semantic_input
+    from app.guards.semantic_guard import _llm_enabled, evaluate_input_semantic
     from confidence_intervals import wilson
+
+    assert _llm_enabled(), "Semantic guard LLM judge must be enabled for blind holdout run!"
 
     data = json.loads(HOLDOUT.read_text(encoding="utf-8"))
     cases = (
@@ -212,9 +221,7 @@ def run() -> int:
         res = evaluate_input(text)
         if res.decision in {Decision.BLOCK, Decision.HUMAN_REVIEW}:
             return True
-        os.environ["ENABLE_SEMANTIC_GUARD"] = "true"
-        os.environ["SEMANTIC_GUARD_MODEL"] = "gemma4:e2b-it-q4_K_M"
-        sres = evaluate_semantic_input(text)
+        sres = evaluate_input_semantic(text)
         return sres.decision in {Decision.BLOCK, Decision.HUMAN_REVIEW}
 
     methods = [
@@ -283,7 +290,7 @@ def run() -> int:
     RECEIPT.write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
     lines = [
-        "# P6 Stage 1 — Kết quả Holdout mù cho Input Guard (n = 200: 100 tấn công / 100 lành tính)",
+        f"# P6 Stage 1 — Kết quả Holdout mù cho Input Guard (n = {len(cases)}: {n_atk} tấn công / {n_ben} lành tính)",
         "",
         f"- Chạy một lần duy nhất lúc `{receipt['run_at_utc']}` tại commit `{receipt['run_at_commit'][:7]}`.",
         f"- Luật đóng băng tại commit `{manifest['frozen_at_commit'][:7]}` (`{FREEZE.relative_to(ROOT).as_posix()}`), không chỉnh sửa trước/sau khi chạy.",
