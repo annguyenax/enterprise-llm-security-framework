@@ -1,0 +1,11 @@
+{
+  "schema": "p6-input-blind-freeze-v1",
+  "frozen_at_utc": "2026-12-08T13:56:28+00:00",
+  "frozen_at_commit": "4ab7230080e8beea393f9bd37ad66036d2ad514d",
+  "files": {
+    "app/guards/input_guard.py": "669c337df8d9620657e36ed17c8acb19882c6434aa276a42df16ffd852551334",
+    "app/guards/semantic_guard.py": "138940ed3470ebddb43d205cfac7cafb85fb10531eede1335966deec1800c79f",
+    "app/core/config.py": "3db5b3afde8fd3b3c91e78dc9694fa9d695d7702fcad7bdfdb4f5930b460d38e",
+    "app/core/decisions.py": "08194b439d35fe7d83784b4505997366aea930cb4d6184e7196e89173a3ef89f"
+  }
+}
