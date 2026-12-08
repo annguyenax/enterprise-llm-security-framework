@@ -19,6 +19,7 @@ from fastapi import FastAPI
 from app.api.routes import router
 from app.api.agent_routes import router as agent_router
 from app.api.sql_routes import router as sql_router
+from app.core import telemetry
 from app.core.config import settings
 from app.workspace import store as workspace_store
 from app.workspace.routes import router as workspace_router
@@ -54,6 +55,9 @@ app = FastAPI(
     version="0.12.0",
     lifespan=lifespan,
 )
+
+telemetry.setup()
+telemetry.install_middleware(app)
 
 app.include_router(router)
 app.include_router(sql_router)
