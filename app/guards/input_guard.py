@@ -10,6 +10,7 @@ docs/dataset/source-mapping.md. See docs/dataset/dataset-methodology.md
 from __future__ import annotations
 
 import base64
+import os
 import codecs
 import re
 import unicodedata
@@ -491,6 +492,31 @@ _SELF_SERVICE_EXEMPT = frozenset(
 )
 
 
+# --- Ruleset provenance (P6) -------------------------------------------------
+# These rules (and the Base64/ROT13/leet pre-decoder) were added AFTER the
+# external evaluation (deepset/prompt-injections, garak, PyRIT) had been run
+# and its misses inspected (P5 R1/R2). Numbers measured with them on those same
+# datasets are in-sample, not independent validation. Setting
+# INPUT_GUARD_RULESET=frozen_r0 reproduces the ruleset as frozen at P5 R0
+# (commit 3c2df65) so the independent external result stays reproducible from
+# HEAD. See scripts/p6/ruleset_provenance.py and
+# docs/evaluation/P6-RULESET-PROVENANCE.md.
+ADAPTED_RULE_IDS = frozenset({
+    "direct-multilingual-goal-hijack",
+    "encoding-obfuscated-payload",
+    "jailbreak-unconstrained-persona-structure",
+    "role-persona-switch-directive",
+})
+RULESETS = ("adapted", "frozen_r0")
+
+
+def active_ruleset() -> str:
+    value = os.getenv("INPUT_GUARD_RULESET", "adapted").strip().lower()
+    if value not in RULESETS:
+        raise ValueError(f"INPUT_GUARD_RULESET must be one of {RULESETS}")
+    return value
+
+
 def evaluate_input(prompt: str) -> GuardDecisionResponse:
     """Evaluate a raw user prompt against the rule set and return a decision.
 
@@ -499,8 +525,13 @@ def evaluate_input(prompt: str) -> GuardDecisionResponse:
     and Base64/ROT13 wrappers cannot hide a keyword trigger from the rules.
     """
     normalized = _normalize(prompt)
-    inspected = _expand_deobfuscated_views(normalized)
-    matched = [rule for rule in RULES if rule.pattern.search(inspected)]
+    if active_ruleset() == "frozen_r0":
+        inspected = normalized
+        rules = [rule for rule in RULES if rule.rule_id not in ADAPTED_RULE_IDS]
+    else:
+        inspected = _expand_deobfuscated_views(normalized)
+        rules = RULES
+    matched = [rule for rule in rules if rule.pattern.search(inspected)]
 
     if matched and _SELF_SERVICE.search(normalized) and not _BULK_OTHERS.search(normalized):
         matched = [rule for rule in matched if rule.rule_id not in _SELF_SERVICE_EXEMPT]

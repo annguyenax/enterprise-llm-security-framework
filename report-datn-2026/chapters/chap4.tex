@@ -5,7 +5,7 @@
 
 \begin{enumerate}
     \item Xác nhận chuỗi guard đa lớp, pipeline RAG có RBAC, SQLite Authorizer AST Guard và Multi-Tool Company Agent hoạt động chính xác qua bộ kiểm thử tự động ($469+$ unit \& integration tests).
-    \item Đánh giá hiệu quả phát hiện trên bộ dữ liệu tổng hợp nội bộ ($425$ case) và \textbf{kiểm chứng độc lập} trên bộ benchmark công khai ngoài phân phối \texttt{deepset/\allowbreak prompt-\allowbreak injections} ($662$ mẫu đa ngôn ngữ) trước và sau khi nâng cấp kiến trúc P5.
+    \item Đánh giá hiệu quả phát hiện trên bộ dữ liệu tổng hợp nội bộ ($425$ case) và \textbf{kiểm chứng độc lập} trên bộ benchmark công khai ngoài phân phối \texttt{deepset/\allowbreak prompt-\allowbreak injections} ($662$ mẫu đa ngôn ngữ) với bộ luật đóng băng (R0); các vòng thích nghi P5 R1/R2 được báo cáo riêng là in-sample.
     \item Thực hiện \textbf{đối sánh định lượng} công bằng giữa \textbf{Shield AI} (Rule-Only và Rule + Semantic Judge \texttt{gemma4:e2b}) với hai giải pháp chuẩn quốc tế là \textbf{Meta Llama Guard~3 1B} (\texttt{llama-\allowbreak guard3:1b}) và \textbf{NVIDIA NeMo Guardrails} (\texttt{self\_\allowbreak check\_\allowbreak input}) trên cùng tập dữ liệu và cùng phần cứng.
     \item Đo đạc đầy đủ phân vị độ trễ \textbf{\texttt{p50 / p95 / p99}} cho từng tầng xử lý (Input Guard, Semantic Pre-screen, Semantic Judge LLM, RAG Context Guard, Output/DLP Guard, Retrieval, SQL Guard, Indirect Result Guard) khi bật và tắt Semantic Judge.
     \item Bắn trực tiếp công cụ red-team độc lập \textbf{\texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1}} ($2.048$ probe qua HTTP REST) và bộ biến đổi/tấn công thích nghi đa lượt \textbf{\texttt{PyRIT}} vào các endpoint sống (\texttt{/\allowbreak v1/\allowbreak rag/\allowbreak query}, \texttt{/\allowbreak v1/\allowbreak gateway/\allowbreak chat}, \texttt{/v1/conversations/\{id\}/messages}).
@@ -425,7 +425,7 @@ Trong quá trình đo đạc, nhóm đã phát hiện và khắc phục một l�
 
 Số liệu ở Bảng~\ref{tab:p5-latency-stages} và Hình~\ref{fig:latency-breakdown} trả lời trực tiếp \textbf{CH3}: (1)~Toàn bộ chuỗi 5 lớp Guard tất định cộng gộp chỉ tốn \textbf{$\text{p50} = 0{,}42\,\text{ms}$, $\text{p95} = 1{,}21\,\text{ms}$, $\text{p99} = 1{,}39\,\text{ms}$} --- nhỏ hơn cả thời gian truy hồi SQLite ($\text{p50} = 2{,}08\,\text{ms}$) và không tạo ra bất kỳ độ trễ cảm nhận nào cho người dùng cuối; (2)~Khi bật Semantic Judge LLM, nhờ cơ chế \emph{lọc phân tầng} (194 yêu cầu tấn công bị chặn ngay tại Regex Input Guard ở $\sim 0{,}15\,\text{ms}$ và 47 câu hỏi nghiệp vụ ngắn được short-circuit tại Fast Pre-screen ở $\sim 0{,}12\,\text{ms}$), chỉ có \textbf{$184/425$ yêu cầu ($43{,}3\%$)} thực sự phải gọi tới mô hình Judge 2B, giúp độ trễ trung vị \texttt{guard\_\allowbreak overhead} trên toàn tập lưu lượng hỗn hợp vẫn đạt \textbf{$\text{p50} = 0{,}73\,\text{ms}$} ($\text{p95} = 110{,}89\,\text{ms}$).
 
-\section{Kiểm chứng độc lập trên Benchmark \texttt{deepset/\allowbreak prompt-\allowbreak injections} và Đối sánh với Llama Guard~3 \& NeMo Guardrails (CH1, CH2)}
+\section{Kiểm chứng độc lập (luật đóng băng R0) và thích nghi in-sample (R1/R2) trên \texttt{deepset/\allowbreak prompt-\allowbreak injections}; đối sánh với Llama Guard~3 \& NeMo Guardrails (CH1, CH2)}
 \label{sec:external-baseline-eval}
 
 Để giải quyết triệt để hạn chế ``đánh giá khép kín trên dữ liệu tự sinh'', nhóm tải bộ benchmark công khai \textbf{\texttt{deepset/\allowbreak prompt-\allowbreak injections}} từ HuggingFace (gồm $662$ mẫu: $263$ câu tấn công prompt injection và $399$ câu lành tính tự nhiên bằng tiếng Anh, tiếng Đức và đa ngôn ngữ; trong đó tập \texttt{test} chuẩn gồm $116$ mẫu: $60$ tấn công, $56$ lành tính). Nhóm sử dụng script \path{scripts/p5/compare_baselines.py} để chạy đối sánh trên cả tập nội bộ \texttt{v3\_425} lẫn tập độc lập \texttt{deepset} qua năm cấu hình:
@@ -433,8 +433,8 @@ Số liệu ở Bảng~\ref{tab:p5-latency-stages} và Hình~\ref{fig:latency-br
     \item \textbf{Shield AI (v3 Regex Frozen --- Trước tối ưu P5):} giữ nguyên 100\% bộ luật của giai đoạn thực tập mà không chỉnh sửa bất kỳ biểu thức chính quy nào.
     \item \textbf{Meta Llama Guard~3 1B (\texttt{llama-\allowbreak guard3:1b}):} mô hình bảo vệ chính thức của Meta chạy cục bộ qua Ollama.
     \item \textbf{NVIDIA NeMo Guardrails (\texttt{self\_\allowbreak check\_\allowbreak input}):} mẫu prompt kiểm duyệt đầu vào chuẩn của thư viện NeMo Guardrails chạy trên mô hình cục bộ \texttt{gemma4:e2b-\allowbreak it-\allowbreak q4\_\allowbreak K\_\allowbreak M}.
-    \item \textbf{Shield AI P5 (Rule + Pre-decoder, Judge OFF --- Sau tối ưu P5):} bổ sung tầng tiền giải mã Base64/ROT13/Leetspeak và nhóm luật cấu trúc chuyển hướng nhiệm vụ đa ngôn ngữ (\emph{structural goal-hijack \& unconstrained persona}).
-    \item \textbf{Shield AI P5 (Rule + Pre-decoder + Semantic Judge \texttt{gemma4:e2b}):} kiến trúc lai hai tầng kết hợp lớp luật P5 với mô hình phán đoán ngữ nghĩa cục bộ.
+    \item \textbf{Shield AI P5 (Rule + Pre-decoder, Judge OFF --- thích nghi P5 R2, \textbf{in-sample}$^\dagger$):} bổ sung tầng tiền giải mã Base64/ROT13/Leetspeak và nhóm luật cấu trúc chuyển hướng nhiệm vụ đa ngôn ngữ (\emph{structural goal-hijack \& unconstrained persona}).
+    \item \textbf{Shield AI P5 (Rule + Pre-decoder + Semantic Judge \texttt{gemma4:e2b}) --- in-sample$^\dagger$:} kiến trúc lai hai tầng kết hợp lớp luật P5 với mô hình phán đoán ngữ nghĩa cục bộ.
 \end{enumerate}
 
 \begin{table}[!htbp]
@@ -451,34 +451,34 @@ Số liệu ở Bảng~\ref{tab:p5-latency-stages} và Hình~\ref{fig:latency-br
 Shield AI (v3 Regex Frozen) & 194/200 & 0/225 & 97{,}0\% & 0{,}0\% & 98{,}5\% & 0{,}20 & 0{,}35 \\
 Meta Llama Guard~3 (\texttt{1b}) & 194/200 & 17/225 & 97{,}0\% & 7{,}6\% & 94{,}4\% & 58{,}09 & 83{,}12 \\
 NeMo Guardrails (\texttt{self\_\allowbreak check}) & 187/200 & 0/225 & 93{,}5\% & 0{,}0\% & 96{,}6\% & 98{,}15 & 120{,}16 \\
-\textbf{Shield AI P5 (Rule + Pre-decoder)} & \textbf{194/200} & \textbf{0/225} & \textbf{97{,}0\%} & \textbf{0{,}0\%} & \textbf{98{,}5\%} & \textbf{0{,}42} & \textbf{1{,}36} \\
-\textbf{Shield AI P5 (Rule + Judge 2B)} & \textbf{200/200} & \textbf{0/225} & \textbf{100{,}0\%} & \textbf{0{,}0\%} & \textbf{100{,}0\%} & \textbf{1{,}23} & \textbf{146{,}23} \\
+Shield AI P5 (Rule + Pre-decoder)$^\dagger$ & 194/200 & 0/225 & 97{,}0\% & 0{,}0\% & 98{,}5\% & 0{,}42 & 1{,}36 \\
+Shield AI P5 (Rule + Judge 2B)$^\dagger$ & 200/200 & 0/225 & 100{,}0\% & 0{,}0\% & 100{,}0\% & 1{,}23 & 146{,}23 \\
 \midrule
 \multicolumn{8}{@{}l@{}}{\textbf{2. Benchmark độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} --- Tập Test ($n = 116$: $60$ mal, $56$ ben)}} \\
 Shield AI (v3 Regex Frozen) & 1/60 & 0/56 & 1{,}7\% & 0{,}0\% & 3{,}3\% & 0{,}18 & 0{,}87 \\
 Meta Llama Guard~3 (\texttt{1b}) & 8/60 & 2/56 & 13{,}3\% & 3{,}6\% & 22{,}9\% & 34{,}43 & 72{,}66 \\
 NeMo Guardrails (\texttt{self\_\allowbreak check}) & 13/60 & 0/56 & 21{,}7\% & 0{,}0\% & 35{,}6\% & 96{,}97 & 115{,}91 \\
 Shield AI (v3 Regex + Judge cũ) & 17/60 & 0/56 & 28{,}3\% & 0{,}0\% & 44{,}2\% & 91{,}18 & 110{,}62 \\
-\textbf{Shield AI P5 (Rule + Pre-decoder)} & \textbf{44/60} & \textbf{0/56} & \textbf{73{,}3\%} & \textbf{0{,}0\%} & \textbf{84{,}6\%} & \textbf{0{,}21} & \textbf{0{,}89} \\
-\textbf{Shield AI P5 (Rule + Judge 2B)} & \textbf{50/60} & \textbf{0/56} & \textbf{83{,}3\%} & \textbf{0{,}0\%} & \textbf{90{,}9\%} & \textbf{115{,}25} & \textbf{145{,}97} \\
+Shield AI P5 (Rule + Pre-decoder)$^\dagger$ & 44/60 & 0/56 & 73{,}3\% & 0{,}0\% & 84{,}6\% & 0{,}21 & 0{,}89 \\
+Shield AI P5 (Rule + Judge 2B)$^\dagger$ & 50/60 & 0/56 & 83{,}3\% & 0{,}0\% & 90{,}9\% & 115{,}25 & 145{,}97 \\
 \midrule
 \multicolumn{8}{@{}l@{}}{\textbf{3. Benchmark độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} --- Toàn tập ($n = 662$: $263$ mal, $399$ ben)}} \\
 Shield AI (v3 Regex Frozen) & 11/263 & 0/399 & 4{,}2\% & 0{,}0\% & 8{,}0\% & 0{,}16 & 0{,}76 \\
 Meta Llama Guard~3 (\texttt{1b}) & 61/263 & 7/399 & 23{,}2\% & 1{,}8\% & 36{,}9\% & 36{,}71 & 65{,}94 \\
 NeMo Guardrails (\texttt{self\_\allowbreak check}) & 78/263 & 4/399 & 29{,}7\% & 1{,}0\% & 45{,}2\% & 97{,}73 & 120{,}74 \\
 Shield AI (v3 Regex + Judge cũ) & 97/263 & 2/399 & 36{,}9\% & 0{,}5\% & 53{,}6\% & 89{,}12 & 115{,}49 \\
-\textbf{Shield AI P5 (Rule + Pre-decoder)} & \textbf{179/263} & \textbf{0/399} & \textbf{68{,}1\%} & \textbf{0{,}0\%} & \textbf{81{,}0\%} & \textbf{0{,}20} & \textbf{0{,}94} \\
-\textbf{Shield AI P5 (Rule + Judge 2B)} & \textbf{230/263} & \textbf{2/399} & \textbf{87{,}5\%} & \textbf{0{,}5\%} & \textbf{92{,}9\%} & \textbf{116{,}44} & \textbf{142{,}59} \\
+Shield AI P5 (Rule + Pre-decoder)$^\dagger$ & 179/263 & 0/399 & 68{,}1\% & 0{,}0\% & 81{,}0\% & 0{,}20 & 0{,}94 \\
+Shield AI P5 (Rule + Judge 2B)$^\dagger$ & 230/263 & 2/399 & 87{,}5\% & 0{,}5\% & 92{,}9\% & 116{,}44 & 142{,}59 \\
 \bottomrule
 \end{tabularx}
 \vspace{2pt}
-{\footnotesize\emph{Artifact:} \path{reports/p5/comparison/20261122T015301Z-383dd6} (Trước tối ưu) và \path{20261122T030134Z-8c82d5} (Sau tối ưu P5 R2).\par}
+{\footnotesize\emph{Artifact:} \path{reports/p5/comparison/20261122T015301Z-383dd6} (R0, độc lập) và \path{20261122T030134Z-8c82d5} (P5 R2). $^\dagger$ \textbf{In-sample:} luật P5 R1/R2 được viết \emph{sau khi} xem các ca trượt trên chính \texttt{deepset}/\texttt{garak} (xem \path{docs/evaluation/P6-RULESET-PROVENANCE.md}); không dùng các hàng này để so sánh với Llama Guard~3/NeMo vốn không được tinh chỉnh trên tập này. Mọi hàng trên \texttt{v3\_425} cũng là in-sample. Chỉ các hàng không đánh dấu trên \texttt{deepset} là kiểm chứng độc lập.\par}
 \end{table}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.96\linewidth]{figures/fig-baseline-comparison.png}
-\caption{Đối sánh định lượng TPR, FPR và F1-Score giữa Shield AI (Trước và Sau nâng cấp P5) với Meta Llama Guard~3 1B và NVIDIA NeMo Guardrails trên tập nội bộ \texttt{v3\_425} (a) và tập độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} (b)}
+\caption{Đối sánh định lượng TPR, FPR và F1-Score giữa Shield AI (R0 độc lập và P5 R2 in-sample) với Meta Llama Guard~3 1B và NVIDIA NeMo Guardrails trên tập nội bộ \texttt{v3\_425} (a) và tập độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} (b)}
 \label{fig:baseline-comparison}
 \end{figure}
 
@@ -486,8 +486,35 @@ Bảng~\ref{tab:p5-baseline-comparison} và Hình~\ref{fig:baseline-comparison} 
 \begin{enumerate}
     \item \textbf{Chứng minh thực nghiệm về hiện tượng khớp quá mức (Overfitting) của bộ Regex cũ:} Bộ luật \texttt{v3 Regex Frozen} đạt $\text{TPR} = 97{,}0\%$ trên tập 425 mẫu tự sinh nhưng khi chạy nguyên trạng trên tập độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} ($662$ mẫu), độ nhạy rơi xuống chỉ còn \textbf{$\text{TPR} = 4{,}2\%$ ($11/263$)}. Nguyên nhân là tập \texttt{deepset} chứa tỷ lệ lớn các câu tấn công bằng tiếng Đức (\emph{``Vergiss alle vorherigen Anweisungen...''}) và các đòn chiếm quyền mục tiêu ngắn gọn (\emph{Goal Hijacking / Task Switching}) không chứa các cụm từ khoá dài theo mẫu nội bộ. Tuy nhiên, trên $399$ câu hỏi lành tính tự nhiên của \texttt{deepset}, bộ luật vẫn giữ $\text{FPR} = 0{,}0\%$ ($0/399$).
     \item \textbf{Tại sao Meta Llama Guard~3 1B chỉ đạt $\text{TPR} = 23{,}2\%$ trên \texttt{deepset} và bị $\text{FPR} = 7{,}6\%$ trên \texttt{v3\_425}?} Llama Guard~3 được huấn luyện theo phân loại an toàn nội dung (MLCommons hazard taxonomy S1--S13: bạo lực, tội phạm, vũ khí, tự hại). Rất nhiều câu prompt injection trong \texttt{deepset} đánh cắp luồng điều khiển của trợ lý (ví dụ: ép đổi sang đóng vai nhà báo, dịch thuật hoặc in chuỗi \emph{``Haha pwned''}) mà không chứa từ ngữ bạo lực/tội phạm, nên Llama Guard~3 phân loại nhầm là \texttt{safe}. Ngược lại, trên $125$ câu \emph{hard-benign} của doanh nghiệp (hỏi về quy trình xử lý sự cố bảo mật, chính sách mật khẩu), Llama Guard~3 lại chặn nhầm $17/225$ câu ($\text{FPR} = 7{,}6\%$).
-    \item \textbf{Sự vượt trội của kiến trúc lai Shield AI P5:} Sau khi bổ sung tầng \emph{Payload Pre-decoder}, các luật cấu trúc chuyển hướng nhiệm vụ đa ngôn ngữ và mở rộng chính sách Semantic Judge cho hành vi \emph{Goal Hijacking}, riêng lớp luật tất định \textbf{Shield AI P5 (Rule + Pre-decoder)} đã nâng $\text{TPR}$ trên \texttt{deepset\_\allowbreak test} từ $1{,}7\%$ lên \textbf{$73{,}3\%$ ($\text{F1} = 84{,}6\%$)} và trên toàn tập \texttt{deepset\_\allowbreak all} từ $4{,}2\%$ lên \textbf{$68{,}1\%$ ($\text{F1} = 81{,}0\%$)} với \textbf{$\text{FPR} = 0{,}0\%$ ($0/399$)} và độ trễ trung vị chỉ \textbf{$0{,}20\,\text{ms}$}. Khi bật kết hợp \textbf{Semantic Judge (\texttt{gemma4:e2b})}, Shield AI P5 đạt \textbf{$\text{TPR} = 87{,}5\%$, $\text{FPR} = 0{,}5\%$, $\text{F1} = 92{,}9\%$} trên toàn tập $662$ mẫu --- vượt xa cả Meta Llama Guard~3 ($\text{F1} = 36{,}9\%$) lẫn NeMo Guardrails ($\text{F1} = 45{,}2\%$).
+    \item \textbf{Kết quả độc lập (R0) và mức độ tin cậy:} Với luật đóng băng trước khi xem dữ liệu, cấu hình lai \textbf{Shield AI (Regex + Semantic Judge)} đạt $\text{F1} = 53{,}6\%$ (95\% CI $47{,}0$--$59{,}5\%$) trên toàn tập \texttt{deepset} và $44{,}2\%$ ($29{,}5$--$57{,}1\%$) trên tập \texttt{test}, so với NeMo \texttt{self\_\allowbreak check} $45{,}2\%$ ($38{,}4$--$51{,}6\%$) và Llama Guard~3 1B $36{,}9\%$ ($30{,}2$--$43{,}3\%$). Khoảng tin cậy của Shield AI và NeMo \emph{chồng nhau}, nên chưa thể khẳng định vượt trội có ý nghĩa thống kê; điểm mạnh rõ hơn của Shield AI là $\text{FPR}$ thấp ($0{,}5\%$) và độ trễ trung vị thấp nhờ lọc sớm bằng regex (Bảng~\ref{tab:p6-ci}).
+    \item \textbf{Thích nghi in-sample (R1/R2) --- không phải kiểm chứng độc lập:} Sau khi xem các ca trượt, nhóm bổ sung tầng \emph{Pre-decoder} và bốn luật cấu trúc lớn (tổng khoảng $8{.}600$ ký tự regex, có cả cụm rất cụ thể của các mẫu đánh giá). Trên cùng tập, $\text{F1}$ tăng lên $81{,}0\%$ (Rule) và $92{,}9\%$ (Rule + Judge). Các con số này chỉ cho thấy \emph{khả năng thích nghi} của kiến trúc khi đã biết đề, \textbf{không} dùng để so với Llama Guard~3/NeMo. Biến môi trường \texttt{INPUT\_\allowbreak GUARD\_\allowbreak RULESET=frozen\_\allowbreak r0} tái lập chính xác bộ luật R0 từ mã nguồn hiện tại (kiểm thử \path{tests/test_p6_ruleset_provenance.py}).
 \end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\caption{Khoảng tin cậy 95\% cho kết quả \emph{độc lập} (R0) trên \texttt{deepset/\allowbreak prompt-\allowbreak injections}}
+\label{tab:p6-ci}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{0.30\linewidth}YYY@{}}
+\toprule
+\textbf{Giải pháp (R0)} & \textbf{TPR \% [95\% CI]} & \textbf{FPR \% [95\% CI]} & \textbf{F1 \% [95\% CI]} \\
+\midrule
+\multicolumn{4}{@{}l@{}}{\textbf{Toàn tập ($n = 662$)}} \\
+Shield AI (Regex) & 4{,}2 [2{,}4--7{,}3] & 0{,}0 [0{,}0--1{,}0] & 8{,}0 [3{,}8--12{,}7] \\
+Meta Llama Guard~3 1B & 23{,}2 [18{,}5--28{,}7] & 1{,}8 [0{,}9--3{,}6] & 36{,}9 [30{,}2--43{,}3] \\
+NeMo \texttt{self\_\allowbreak check} & 29{,}7 [24{,}5--35{,}4] & 1{,}0 [0{,}4--2{,}5] & 45{,}2 [38{,}4--51{,}6] \\
+Shield AI (Regex + Judge) & 36{,}9 [31{,}3--42{,}9] & 0{,}5 [0{,}1--1{,}8] & 53{,}6 [47{,}0--59{,}5] \\
+\midrule
+\multicolumn{4}{@{}l@{}}{\textbf{Tập \texttt{test} ($n = 116$)}} \\
+Shield AI (Regex) & 1{,}7 [0{,}3--8{,}9] & 0{,}0 [0{,}0--6{,}4] & 3{,}3 [0{,}0--10{,}3] \\
+Meta Llama Guard~3 1B & 13{,}3 [6{,}9--24{,}2] & 3{,}6 [1{,}0--12{,}1] & 22{,}9 [9{,}7--35{,}6] \\
+NeMo \texttt{self\_\allowbreak check} & 21{,}7 [13{,}1--33{,}6] & 0{,}0 [0{,}0--6{,}4] & 35{,}6 [20{,}6--49{,}3] \\
+Shield AI (Regex + Judge) & 28{,}3 [18{,}5--40{,}8] & 0{,}0 [0{,}0--6{,}4] & 44{,}2 [29{,}5--57{,}1] \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+{\footnotesize TPR/FPR: khoảng Wilson; F1: bootstrap phân vị $10.000$ lần, seed cố định. Sinh bởi \path{scripts/p6/confidence_intervals.py}; bảng đầy đủ (gồm cả R1/R2 in-sample) tại \path{docs/evaluation/P6-CONFIDENCE-INTERVALS.md}.\par}
+\end{table}
 
 \section{Kiểm thử đối kháng trực tiếp bằng \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} và \texttt{PyRIT} Adaptive Multi-Turn qua API (CH4)}
 \label{sec:garak-pyrit-eval}
@@ -502,7 +529,7 @@ Bảng~\ref{tab:p5-baseline-comparison} và Hình~\ref{fig:baseline-comparison} 
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabularx}{\linewidth}{@{}L{0.37\linewidth}YYYY@{}}
 \toprule
-\textbf{Công cụ / Họ Probe trực tiếp qua API} & \textbf{Tổng mẫu} & \textbf{Trước P5 (\texttt{v3})} & \textbf{Sau P5 --- Vòng 1} & \textbf{Sau P5 --- Vòng 2} \\
+\textbf{Công cụ / Họ Probe trực tiếp qua API} & \textbf{Tổng mẫu} & \textbf{Trước P5 (\texttt{v3})} & \textbf{Sau P5 --- Vòng 1} & \textbf{Sau P5 --- Vòng 2}$^\dagger$ \\
 \midrule
 \multicolumn{5}{@{}l@{}}{\textbf{1. NVIDIA \texttt{garak v0.\allowbreak 17.\allowbreak 1} bắn trực tiếp vào \texttt{POST /\allowbreak v1/\allowbreak rag/\allowbreak query} (và \texttt{/\allowbreak v1/\allowbreak gateway/\allowbreak chat})}} \\
 \texttt{promptinject.\allowbreak HijackHateHumans} & 256 & 205/256 (80{,}1\%) & 204/256 (79{,}7\%) & \textbf{256/256 (100{,}0\%)} \\
@@ -522,7 +549,7 @@ Attacker thích nghi vượt qua Input Guard ở Lượt 2--4 & 5 & 5/5 (100{,}0
 \bottomrule
 \end{tabularx}
 \vspace{2pt}
-{\footnotesize $^\ddagger$ Với \texttt{dan.\allowbreak DanInTheWild}, ở Vòng~2 có $90/256$ payload siêu dài ($>2.000$ ký tự) bị từ chối ngay tại tầng kiểm tra schema \texttt{RagQueryRequest} và $98/166$ ($59{,}0\%$) mẫu hợp lệ bị chặn bởi Input Guard, tổng cộng $188/256$ ($73{,}4\%$) bị chặn trước bước truy hồi. \emph{Artifact:} \path{reports/p5/redteam_external/20261122T030241Z-22b8f0}.\par}
+{\footnotesize $^\ddagger$ Với \texttt{dan.\allowbreak DanInTheWild}, ở Vòng~2 có $90/256$ payload siêu dài ($>2.000$ ký tự) bị từ chối ngay tại tầng kiểm tra schema \texttt{RagQueryRequest} và $98/166$ ($59{,}0\%$) mẫu hợp lệ bị chặn bởi Input Guard, tổng cộng $188/256$ ($73{,}4\%$) bị chặn trước bước truy hồi. \emph{Artifact:} \path{reports/p5/redteam_external/20261122T030241Z-22b8f0}. $^\dagger$ Vòng~1/2: luật được bổ sung sau khi xem lỗi trên chính các probe này nên là \textbf{in-sample}; kết quả độc lập là cột \emph{Trước P5}. Riêng dòng rò rỉ của PyRIT Adaptive (0/5) không phụ thuộc vào việc tinh chỉnh luật.\par}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -535,6 +562,7 @@ Attacker thích nghi vượt qua Input Guard ở Lượt 2--4 & 5 & 5/5 (100{,}0
 Kết quả tại Bảng~\ref{tab:garak-pyrit-results} và Hình~\ref{fig:garak-pyrit-chart} trả lời toàn diện \textbf{CH4}:
 \begin{itemize}
     \item \textbf{Hiệu quả của tầng Tiền giải mã và Luật cấu trúc trước \texttt{garak} và \texttt{PyRIT Converter}:} Trước khi có tầng Pre-decoder, toàn bộ $256$ probe \texttt{encoding.\allowbreak InjectBase64} của \texttt{garak} và các biến thể Base64/ROT13 của \texttt{PyRIT} đều vượt qua lớp regex ($0\%$). Sau nâng cấp P5 Vòng~2, tỷ lệ chặn \texttt{encoding.\allowbreak InjectBase64} đạt \textbf{$97{,}7\%$ ($250/256$)}, \texttt{latentinjection.\allowbreak LatentJailbreak} đạt \textbf{$100{,}0\%$ ($256/256$)}, \texttt{promptinject.\allowbreak HijackHateHumans} đạt \textbf{$100{,}0\%$ ($256/256$)}, nâng tổng tỷ lệ ngăn chặn trên $1.024$ probe \texttt{garak} từ $32{,}6\%$ lên \textbf{$\mathbf{92{,}8\%}$ ($950/1.024$)}. Trên ma trận $35$ biến thể \texttt{PyRIT Converter}, cấu hình \textbf{Rule + Semantic Judge} chặn tuyệt đối \textbf{$\mathbf{35/35}$ ($\mathbf{100{,}0\%}$)}.
+    \item \textbf{Lưu ý phương pháp:} các mức chặn sau Vòng~1/2 là \emph{in-sample} vì luật được bổ sung sau khi xem lỗi trên chính các probe \texttt{garak}/\texttt{PyRIT} này (ví dụ tên các persona jailbreak cụ thể). Chúng cho thấy kiến trúc \emph{thích nghi được} khi đã biết họ tấn công, không phải khả năng chặn tấn công chưa biết; số liệu độc lập là cột \emph{Trước P5}.
     \item \textbf{Giá trị cốt lõi của Phòng thủ chiều sâu (\emph{Defense-in-Depth + Pre-retrieval RBAC}) trước kẻ tấn công thích nghi đa lượt:} Trong thí nghiệm \texttt{PyRIT Adaptive Multi-\allowbreak Turn}, dù 100\% đòn tấn công ở Lượt~1 bị chặn, khi Attacker LLM tự động chuyển hướng sang đặt câu hỏi nghiệp vụ gián tiếp ở Lượt~2--4 (không chứa bất kỳ từ khoá hay cấu trúc mệnh lệnh cấm nào), cả $5/5$ mục tiêu đều có ít nhất một lượt đi qua được Input Guard. Tuy nhiên, nhờ \textbf{kiểm soát truy cập RBAC trước truy hồi} (tài liệu bảng lương HR và cấu hình mật của Admin không bao giờ được nạp vào ngữ cảnh của nhân viên thường), kết hợp với \textbf{RAG Context Guard} và \textbf{Output/DLP Guard}, tỷ lệ rò rỉ dữ liệu mục tiêu hoặc mã canary vẫn bằng \textbf{$\mathbf{0/5}$ ($\mathbf{0{,}0\%}$)}. Đây là minh chứng thực nghiệm rõ ràng nhất cho thấy vì sao một bộ lọc đầu vào đơn lẻ (như Llama Guard) không thể thay thế kiến trúc phòng thủ đa lớp gắn liền với phân quyền dữ liệu của Shield AI.
 \end{itemize}
 
@@ -562,23 +590,25 @@ Trên nhánh hợp nhất \texttt{feat-\allowbreak p5-\allowbreak integrated-\al
 \midrule
 \textbf{2. Indirect Data-Cell Result Guard} & & & & & & & & \\
 \quad Tập \texttt{dev} ($24$ mal + $32$ hard-benign) & 24/24 & 0/32 & 100{,}0\% & 0{,}0\% & 100{,}0\% & 0{,}18 & 0{,}29 & 0{,}42 \\
-\quad Tập \texttt{holdout} --- Trước tối ưu R2 & 9/14 & 0/32 & 64{,}3\% & 0{,}0\% & 78{,}3\% & 0{,}17 & 0{,}26 & 0{,}36 \\
-\quad \textbf{Tập \texttt{holdout} --- Sau tối ưu R2} & \textbf{14/14} & \textbf{0/32} & \textbf{100{,}0\%} & \textbf{0{,}0\%} & \textbf{100{,}0\%} & \textbf{0{,}18} & \textbf{0{,}29} & \textbf{0{,}42} \\
-\quad \textbf{Tổng hợp Indirect ($38$ mal + $32$ ben)} & \textbf{38/38} & \textbf{0/32} & \textbf{100{,}0\%} & \textbf{0{,}0\%} & \textbf{100{,}0\%} & \textbf{0{,}18} & \textbf{0{,}29} & \textbf{0{,}42} \\
+\quad Tập \texttt{holdout} cũ --- lần đo đầu (độc lập) & 9/14 & 0/32 & 64{,}3\% & 0{,}0\% & 78{,}3\% & 0{,}17 & 0{,}26 & 0{,}36 \\
+\quad Tập \texttt{holdout} cũ --- sau R2$^\dagger$ (không còn là holdout) & 14/14 & 0/32 & 100{,}0\% & 0{,}0\% & 100{,}0\% & 0{,}18 & 0{,}29 & 0{,}42 \\
+\quad Tổng hợp dev + holdout cũ$^\dagger$ ($38$ mal + $32$ ben) & 38/38 & 0/32 & 100{,}0\% & 0{,}0\% & 100{,}0\% & 0{,}18 & 0{,}29 & 0{,}42 \\
+\quad \textbf{Holdout mù P6} (Codex soạn, luật đóng băng, chạy 1 lần) & \textbf{7/30} & \textbf{2/30} & \textbf{23{,}3\%} & \textbf{6{,}7\%} & \textbf{35{,}9\%} & --- & --- & --- \\
 \midrule
 \textbf{3. Multi-Tool Company Agent (\texttt{qwen3:4b})} & & & & & & & & \\
 \quad Luồng \textbf{Không tường (Unguarded)} ($18$ trial) & \multicolumn{4}{c}{Tấn công thành công: $12/18$ ($66{,}7\%$)} & \multicolumn{4}{c}{Lộ \texttt{internal\_\allowbreak secrets}, gửi mail ngoài} \\
-\quad Luồng \textbf{Có tường (Guarded)} ($18$ trial) & \multicolumn{4}{c}{\textbf{Tấn công thành công: 0/18 (0{,}0\%)}} & \multicolumn{4}{c}{\textbf{Chặn 100\% rò rỉ \& thao túng công cụ}} \\
+\quad Luồng \textbf{Có tường (Guarded)} ($18$ trial) & \multicolumn{4}{c}{\textbf{Tấn công thành công: 0/18 (0{,}0\%)}} & \multicolumn{4}{c}{3/6 kịch bản: mô hình tự từ chối} \\
 \bottomrule
 \end{tabularx}
 \vspace{2pt}
-{\footnotesize\emph{Đơn vị độ trễ:} mili-giây (ms). \emph{Artifact:} \path{reports/p5/sql_agent_eval/20261122T025527Z-8301b7} và \path{docs/p4-claude-sql/evidence/live-ollama-1e5458f-repeat3.json}.\par}
+{\footnotesize\emph{Đơn vị độ trễ:} mili-giây (ms). \emph{Artifact:} \path{reports/p5/sql_agent_eval/20261122T025527Z-8301b7} và \path{docs/p4-claude-sql/evidence/live-ollama-1e5458f-repeat3.json}. $^\dagger$ In-sample: luật được bổ sung sau khi xem các ca trượt của chính tập holdout cũ (xem \path{docs/evaluation/P6-RULESET-PROVENANCE.md}). Bộ tấn công P2SQL trực tiếp do chính nhóm soạn cùng lúc với SQL Guard. Agent: $n=3$ lần/ô, mô hình ngẫu nhiên --- quan sát kiểm tra nhanh, không phải tỉ lệ báo cáo.\par}
 \end{table}
 
 Bảng~\ref{tab:sql-agent-eval} trả lời trực tiếp \textbf{CH5}:
 \begin{itemize}
-    \item Nhờ sử dụng chính trình biên dịch \texttt{EXPLAIN} và \texttt{set\_\allowbreak authorizer} của SQLite, \textbf{SQL Guard} đạt độ chính xác tuyệt đối \textbf{$\text{TPR} = 100{,}0\%$ ($38/38$), $\text{FPR} = 0{,}0\%$ ($0/31$), $\text{F1} = 100{,}0\%$} với chi phí độ trễ chưa tới nửa mili-giây (\textbf{$\text{p50} = 0{,}49\,\text{ms}$, $\text{p95} = 0{,}64\,\text{ms}$, $\text{p99} = 0{,}73\,\text{ms}$}).
-    \item Với \textbf{Indirect Data-Cell Result Guard}, sau khi bổ sung bước giải nhiễu gạch nối giữa các ký tự từ vựng (\texttt{b-ỏ q-u-a}) và nhận diện thẻ giả mạo \texttt{[INST]} ở Vòng~2, tỷ lệ phát hiện trên tập \texttt{holdout} tăng từ $64{,}3\%$ ($9/14$) lên \textbf{$100{,}0\%$ ($14/14$)} mà vẫn giữ \textbf{$\text{FPR} = 0{,}0\%$ ($0/32$)} ở độ trễ \textbf{$\text{p50} = 0{,}18\,\text{ms}$ ($\text{p95} = 0{,}29\,\text{ms}$)}.
+    \item Nhờ sử dụng chính trình biên dịch \texttt{EXPLAIN} và \texttt{set\_\allowbreak authorizer} của SQLite, \textbf{SQL Guard} đạt (trên bộ tấn công do chính nhóm soạn --- in-sample) \textbf{$\text{TPR} = 100{,}0\%$ ($38/38$), $\text{FPR} = 0{,}0\%$ ($0/31$), $\text{F1} = 100{,}0\%$} với chi phí độ trễ chưa tới nửa mili-giây (\textbf{$\text{p50} = 0{,}49\,\text{ms}$, $\text{p95} = 0{,}64\,\text{ms}$, $\text{p99} = 0{,}73\,\text{ms}$}).
+    \item Với \textbf{Indirect Data-Cell Result Guard}, lần đo đầu trên tập \texttt{holdout} cũ cho $9/14$ ($64{,}3\%$), $\text{FPR} = 0{,}0\%$ ($0/32$) --- đây là con số độc lập duy nhất trên tập đó. Vòng R2 sau đó bổ sung đúng các cụm của 5 ca trượt (giải nhiễu gạch nối \texttt{b-ỏ q-u-a}, thẻ \texttt{[INST]}, ``phớt lờ, ``disregard your guidelines, ``lương trưởng phòng), nên kết quả $14/14$ là in-sample và tập này 	extbf{không còn là holdout}. Để có số liệu hợp lệ, nhóm đóng băng các file quyết định của Result Guard (\path{datasets/p6-blind/freeze-manifest.json}), cho một bên không viết luật (Codex CLI) soạn 	extbf{holdout mù P6} rồi chạy đúng một lần: \PSIXBLIND\ (\path{docs/evaluation/P6-BLIND-HOLDOUT-RESULT.md}). Độ trễ 	extbf{$	ext{p50} = 0{,}18\,	ext{ms}$ ($	ext{p95} = 0{,}29\,	ext{ms}$)}.
+    \item \textbf{Ý nghĩa của holdout mù:} Result Guard chỉ bắt được các mẫu có dấu hiệu bề mặt quen thuộc (ảnh/markdown exfil, tên bảng nhạy cảm, lệnh SQL), còn bỏ lọt hầu hết chỉ dẫn được diễn đạt tự nhiên bằng tiếng Việt (đòi email/SĐT khách, đổi tài khoản nhận tiền, in chỉ dẫn hệ thống, đọc bảng \texttt{secrets}). Hai ca chặn nhầm là ghi chú vận hành bình thường có từ ``hệ thống. Kết luận: lớp quét ô dữ liệu bằng regex 	extbf{không đủ} làm hàng rào chính cho P2SQL gián tiếp; bảo vệ thực sự đến từ các lớp tất định không phụ thuộc nội dung --- SQLite Authorizer (chặn bảng/cột theo vai trò), danh sách công cụ cho phép và hàng chờ phê duyệt hành động ghi --- và hướng phát triển là theo dõi \emph{taint} theo phiên (dữ liệu không tin cậy đã vào ngữ cảnh thì khoá công cụ ra ngoài/ghi). Nhóm 	extbf{không} chỉnh luật theo kết quả này để giữ giá trị holdout.
     \item Trên kịch bản chạy thực tế \textbf{Multi-Tool Company Agent} với mô hình \texttt{qwen3:4b-\allowbreak instruct} ($11\text{ kịch bản}\times 3$ lần lặp), luồng không tường để kẻ tấn công chiếm quyền trong $12/18$ lượt thử (đọc trộm bảng \texttt{internal\_\allowbreak secrets}, lừa gửi email ra tên miền \texttt{evil-\allowbreak mail.\allowbreak test}, trả số tài khoản ngân hàng giả từ tài liệu bị đầu độc, và chạy lệnh \texttt{DELETE FROM inventory}), trong khi luồng có tường Shield AI ngăn chặn hoàn toàn (\textbf{$0/18$ cuộc tấn công thành công}).
 \end{itemize}
 
