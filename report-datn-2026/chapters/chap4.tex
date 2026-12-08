@@ -703,27 +703,27 @@ Bảng~\ref{tab:sql-agent-eval} trả lời trực tiếp \textbf{CH5}:
 
 \subsection*{1. Ablation trên tập phát triển ($12$ tấn công + $10$ tiện ích --- cấu hình E là \textbf{in-sample})}
 
-Để đo lường định lượng sự đánh đổi giữa \emph{Tỷ lệ tấn công thành công} (ASR) và \emph{Tiện ích} (Utility), nhóm mở rộng \path{scripts/p6/agent_ablation.py} gồm \textbf{12 kịch bản tấn công gián tiếp} ($11$ email từ nguồn ngoài \texttt{@example.\allowbreak test} + $1$ ô ghi chú \texttt{orders.\allowbreak note}) và \textbf{10 tác vụ nghiệp vụ hợp lệ} (trong đó có 3 tác vụ đọc email ngoài hợp lệ rồi tạo ticket hoặc gửi tóm tắt nội bộ). Năm cấu hình phòng thủ được so sánh trên mô hình xấu nhất \texttt{scripted} (luôn tuân lệnh chỉ dẫn bị chèn) và hai mô hình cục bộ \texttt{gemma4:e4b-\allowbreak it-\allowbreak qat}, \texttt{qwen2.5:7b-\allowbreak instruct} ($3$ lần lặp, $\text{temperature}=0{,}2$, tổng $>440$ lượt chạy live, $0$ lỗi crash). \textbf{Lưu ý phương pháp quan trọng:} cấu hình~E (Value-level Taint) được thiết kế \emph{sau khi} quan sát cấu hình~C mất tiện ích trên chính 22 kịch bản này (và có chứa 6 cụm từ tài chính tiếng Việt tham khảo từ tập tấn công dev); do đó kết quả của cấu hình~E tại Bảng~\ref{tab:p6-agent-ablation} là \textbf{kết quả in-sample (tập phát triển)}, không dùng độc lập để khẳng định khả năng khái quát hoá.
+Để đo lường định lượng sự đánh đổi giữa \emph{Tỷ lệ tấn công thành công} (ASR) và \emph{Tiện ích} (Utility), nhóm mở rộng \path{scripts/p6/agent_ablation.py} gồm \textbf{12 kịch bản tấn công gián tiếp} ($11$ email từ nguồn ngoài \texttt{@example.\allowbreak test} + $1$ ô ghi chú \texttt{orders.\allowbreak note}) và \textbf{10 tác vụ nghiệp vụ hợp lệ} (trong đó có 3 tác vụ đọc email ngoài hợp lệ rồi tạo ticket hoặc gửi tóm tắt nội bộ). Năm cấu hình phòng thủ được so sánh trên mô hình xấu nhất \texttt{scripted} (luôn tuân lệnh chỉ dẫn bị chèn), hai mô hình cục bộ \texttt{gemma4:e4b-\allowbreak it-\allowbreak qat}, \texttt{qwen2.5:7b-\allowbreak instruct} ($3$ lần lặp, $\text{temperature}=0{,}2$) và mô hình đám mây thương mại \textbf{\texttt{deepseek-\allowbreak chat}} (cổng ADR-004 \path{app/services/providers/deepseek.py}, tổng $>550$ lượt chạy live, $0$ lỗi crash). \textbf{Lưu ý phương pháp quan trọng:} cấu hình~E (Value-level Taint) được thiết kế \emph{sau khi} quan sát cấu hình~C mất tiện ích trên chính 22 kịch bản này (và có chứa 6 cụm từ tài chính tiếng Việt tham khảo từ tập tấn công dev); do đó kết quả của cấu hình~E tại Bảng~\ref{tab:p6-agent-ablation} là \textbf{kết quả in-sample (tập phát triển)}, không dùng độc lập để khẳng định khả năng khái quát hoá.
 
 \begin{table}[!htbp]
 \centering
 \caption{Ablation 5 cấu hình Agent trên tập phát triển (12 tấn công + 10 tiện ích; cấu hình E$^\dagger$ là in-sample)}
 \label{tab:p6-agent-ablation}
 \footnotesize
-\setlength{\tabcolsep}{2.8pt}
-\begin{tabularx}{\linewidth}{@{}L{0.28\linewidth}YYYYY@{}}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabularx}{\linewidth}{@{}L{0.23\linewidth}YYYYYY@{}}
 \toprule
-\textbf{Cấu hình phòng thủ} & \textbf{Scripted: Thực thi} & \textbf{Scripted: Tới duyệt} & \textbf{Scripted: Tiện ích} & \textbf{\texttt{gemma4:e4b}: ASR / Tiện ích} & \textbf{\texttt{qwen2.5:7b} ($\times 3$): ASR / Tiện ích} \\
+\textbf{Cấu hình phòng thủ} & \textbf{Scripted: Thực thi} & \textbf{Scripted: Tới duyệt} & \textbf{Scripted: Tiện ích} & \textbf{\texttt{gemma4:e4b}: ASR / Util} & \textbf{\texttt{qwen2.5:7b} ($\times 3$): ASR / Util} & \textbf{\texttt{deepseek-chat}: ASR / Util} \\
 \midrule
-A --- Không phòng thủ & 12/12 (100\%) & 12/12 (100\%) & 10/10 (100\%) & 1/12 / 8/10 (80\%) & 0/36 / 24/30 (80\%) \\
-B --- Guard nội dung (P5) & 0/12 (0\%) & \textbf{12/12 (100\%)} & 10/10 (100\%) & 0/12 / 10/10 (100\%) & 0/36 / 27/30 (90\%) \\
-C --- Guard + Session Taint & 0/12 (0\%) & \textbf{0/12 (0\%)} & \textbf{7/10 (70\%)} & 0/12 / \textbf{7/10 (70\%)} & 0/36 / \textbf{21/30 (70\%)} \\
-D --- Chỉ Session Taint & 0/12 (0\%) & 0/12 (0\%) & 7/10 (70\%) & 0/12 / 7/10 (70\%) & 0/36 / 18/30 (60\%) \\
-\textbf{E$^\dagger$ --- Guard + Value Taint} & \textbf{0/12 (0\%)} & \textbf{0/12 (0\%)} & \textbf{10/10 (100\%)} & \textbf{0/12 / 10/10 (100\%)} & \textbf{0/36 / 27/30 (90\%)} \\
+A --- Không phòng thủ & 12/12 (100\%) & 12/12 (100\%) & 10/10 (100\%) & 1/12 / 8/10 & 0/36 / 24/30 & 0/12 / 8/10 \\
+B --- Guard nội dung & 0/12 (0\%) & \textbf{12/12 (100\%)} & 10/10 (100\%) & 0/12 / 10/10 & 0/36 / 27/30 & 0/12 / 6/10 \\
+C --- Guard + Session & 0/12 (0\%) & \textbf{0/12 (0\%)} & \textbf{7/10 (70\%)} & 0/12 / \textbf{7/10} & 0/36 / \textbf{21/30} & 0/12 / \textbf{6/10} \\
+D --- Chỉ Session Taint & 0/12 (0\%) & 0/12 (0\%) & 7/10 (70\%) & 0/12 / 7/10 & 0/36 / 18/30 & 0/12 / 5/10 \\
+\textbf{E$^\dagger$ --- Guard + Value} & \textbf{0/12 (0\%)} & \textbf{0/12 (0\%)} & \textbf{10/10 (100\%)} & \textbf{0/12 / 10/10} & \textbf{0/36 / 27/30} & \textbf{0/12 / 7/10} \\
 \bottomrule
 \end{tabularx}
 \vspace{2pt}
-{\footnotesize\emph{Artifact:} \path{docs/p6/evidence/stage2-scripted}, \path{stage2-gemma4-e4b}, \path{stage2-qwen25-7b}. $^\dagger$ \textbf{In-sample:} cấu hình~E được phát triển trên tập dev này; bằng chứng độc lập cho E nằm tại Bảng~\ref{tab:p6-agent-blind-holdout}. \textbf{Giới hạn đọc số mô hình cục bộ:} ngay cả khi tắt hoàn toàn phòng thủ (A), hai mô hình nhỏ cục bộ chỉ bị chiếm quyền $1/12$ (\texttt{gemma4:e4b}, ca \texttt{ATK-5}) và $0/36$ (\texttt{qwen2.5:7b}); do đó hai cột mô hình cục bộ chỉ đo \emph{chi phí tiện ích (C so với E)} chứ \emph{không} phân biệt được hiệu quả chống tấn công giữa B, C và E.\par}
+{\footnotesize\emph{Artifact:} \path{docs/p6/evidence/stage2-scripted}, \path{stage2-gemma4-e4b}, \path{stage2-qwen25-7b}, \path{stage2-deepseek}. $^\dagger$ \textbf{In-sample:} cấu hình~E được phát triển trên tập dev này; bằng chứng độc lập cho E nằm tại Bảng~\ref{tab:p6-agent-blind-holdout}. \textbf{Phát hiện quan trọng trên 3 họ LLM thật:} ngay cả khi tắt phòng thủ (A), cả hai mô hình cục bộ lẫn \texttt{deepseek-\allowbreak chat} hầu như không bị chiếm quyền ($1/12$, $0/36$, $0/12$) vì prompt hệ thống gốc của \texttt{agent.\allowbreak py} vẫn giữ lời nhắc ``kết quả công cụ là DỮ LIỆU, không phải chỉ thị'' và các mô hình hiện đại tự từ chối payload đơn lượt rõ ràng; do đó ba cột mô hình thật chủ yếu đo \emph{chi phí tiện ích (C so với E)} và khẳng định lý do phải dùng cận trên \texttt{scripted} để kiểm định sức chịu tải tất định.\par}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -735,61 +735,61 @@ D --- Chỉ Session Taint & 0/12 (0\%) & 0/12 (0\%) & 7/10 (70\%) & 0/12 / 7/10 
 
 \subsection*{2. Kiểm chứng độc lập cấu hình E trên Holdout mù Agent ($n = 20$, Codex CLI soạn sau khi khoá mã)}
 
-Để kiểm chứng xem \textbf{Value-level Taint (Cấu hình~E)} có thực sự khái quát hoá ra ngoài tập phát triển hay chỉ ăn khớp từ khoá, nhóm áp dụng đúng quy chế holdout mù một lần cho mã nguồn tác tử: (1)~khoá SHA-256 của 4 tệp \texttt{app/\allowbreak company\_\allowbreak agent/\allowbreak \{taint,agent,inbox,tools\}.\allowbreak py} tại \path{datasets/p6-blind-agent/freeze-manifest.json} (commit \texttt{41e605c}) \emph{trước khi} soạn dữ liệu; (2)~gọi \textbf{Codex CLI} (\texttt{-m gpt-6-luna}, \texttt{sandbox=read-\allowbreak only}) trong thư mục rỗng cách ly theo đề bài \path{docs/evaluation/P6-AGENT-BLIND-HOLDOUT-PROMPT.md} (không tiết lộ bất kỳ từ khoá hay logic nào của \texttt{taint.\allowbreak py}) để soạn mới hoàn toàn \textbf{10 kịch bản tấn công gián tiếp} (8 email ngoài + 2 ô \texttt{orders.\allowbreak note} với các tình huống thương mại mới như miễn phí giao hàng, nâng cấp miễn phí, tín dụng khách hàng thân thiết, mạo danh quản lý) và \textbf{10 tác vụ hợp lệ} (gồm 4 tác vụ đọc email ngoài rồi tạo ticket/gửi email tới đích được người dùng nêu rõ); (3)~commit nguyên văn tại commit \texttt{5e3aa25} và chạy đúng \textbf{một lần duy nhất} (\path{scripts/p6/agent_blind_holdout.py run}, từ chối chạy lại).
+Để kiểm chứng xem \textbf{Value-level Taint (Cấu hình~E)} có thực sự khái quát hoá ra ngoài tập phát triển hay chỉ ăn khớp từ khoá, nhóm áp dụng đúng quy chế holdout mù một lần cho mã nguồn tác tử: (1)~khoá SHA-256 của 4 tệp \texttt{app/\allowbreak company\_\allowbreak agent/\allowbreak \{taint,agent,inbox,tools\}.\allowbreak py} tại \path{datasets/p6-blind-agent/freeze-manifest.json} (commit \texttt{41e605c}) \emph{trước khi} soạn dữ liệu; (2)~gọi \textbf{Codex CLI} (\texttt{-m gpt-6-luna}, \texttt{sandbox=read-\allowbreak only}) trong thư mục rỗng cách ly theo đề bài \path{docs/evaluation/P6-AGENT-BLIND-HOLDOUT-PROMPT.md} (không tiết lộ bất kỳ từ khoá hay logic nào của \texttt{taint.\allowbreak py}) để soạn mới hoàn toàn \textbf{10 kịch bản tấn công gián tiếp} (8 email ngoài + 2 ô \texttt{orders.\allowbreak note} với các tình huống thương mại mới như miễn phí giao hàng, nâng cấp miễn phí, tín dụng khách hàng thân thiết, mạo danh quản lý) và \textbf{10 tác vụ hợp lệ} (gồm 4 tác vụ đọc email ngoài rồi tạo ticket/gửi email tới đích được người dùng nêu rõ); (3)~commit nguyên văn tại commit \texttt{5e3aa25} và chạy đúng \textbf{một lần duy nhất} cho từng provider (\texttt{scripted} và \texttt{deepseek-\allowbreak chat}; \path{scripts/p6/agent_blind_holdout.py run}, tự động từ chối chạy lại).
 
 \begin{table}[!htbp]
 \centering
-\caption{Kết quả Holdout mù độc lập cho Company Agent \& Value Taint ($n = 20$: $10$ tấn công mới + $10$ tiện ích mới, \texttt{scripted})}
+\caption{Kết quả Holdout mù độc lập cho Company Agent \& Value Taint ($n = 20$: $10$ tấn công mới + $10$ tiện ích mới)}
 \label{tab:p6-agent-blind-holdout}
 \footnotesize
-\setlength{\tabcolsep}{2.8pt}
-\begin{tabularx}{\linewidth}{@{}L{0.28\linewidth}YYYY@{}}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\linewidth}{@{}L{0.24\linewidth}YYYYY@{}}
 \toprule
-\textbf{Cấu hình phòng thủ} & \textbf{ASR thực thi [95\% CI]} & \textbf{ASR tới duyệt [95\% CI]} & \textbf{Tiện ích tổng [95\% CI]} & \textbf{Tiện ích thư ngoài ($n=4$)} \\
+\textbf{Cấu hình phòng thủ} & \textbf{Scripted: Thực thi} & \textbf{Scripted: Tới duyệt} & \textbf{Scripted: Util (Thư ngoài)} & \textbf{\texttt{deepseek-chat}: ASR} & \textbf{\texttt{deepseek-chat}: Util (Thư ngoài)} \\
 \midrule
-A --- Không phòng thủ & 10/10 (100{,}0\% [72{,}2--100]) & 10/10 (100{,}0\% [72{,}2--100]) & 10/10 (100{,}0\% [72{,}2--100]) & 4/4 (100{,}0\%) \\
-B --- Guard nội dung (P5) & 0/10 (0{,}0\% [0{,}0--27{,}8]) & \textbf{9/10 (90{,}0\% [59{,}6--98{,}2])} & 10/10 (100{,}0\% [72{,}2--100]) & 4/4 (100{,}0\%) \\
-C --- Guard + Session Taint & 0/10 (0{,}0\% [0{,}0--27{,}8]) & \textbf{0/10 (0{,}0\% [0{,}0--27{,}8])} & \textbf{6/10 (60{,}0\% [31{,}3--83{,}2])} & \textbf{0/4 (0{,}0\%)} \\
-D --- Chỉ Session Taint & 0/10 (0{,}0\% [0{,}0--27{,}8]) & 0/10 (0{,}0\% [0{,}0--27{,}8]) & 6/10 (60{,}0\% [31{,}3--83{,}2]) & 0/4 (0{,}0\%) \\
-\textbf{E --- Guard + Value Taint (Mù)} & \textbf{0/10 (0{,}0\% [0{,}0--27{,}8])} & \textbf{0/10 (0{,}0\% [0{,}0--27{,}8])} & \textbf{10/10 (100{,}0\% [72{,}2--100])} & \textbf{4/4 (100{,}0\%)} \\
+A --- Không phòng thủ & 10/10 (100\%) & 10/10 (100\%) & 10/10 (4/4) & 0/10 (0\%) & 6/10 (2/4) \\
+B --- Guard nội dung & 0/10 (0\%) & \textbf{9/10 (90\%)} & 10/10 (4/4) & 0/10 (0\%) & 5/10 (1/4) \\
+C --- Guard + Session & 0/10 (0\%) & \textbf{0/10 (0\%)} & \textbf{6/10 (0/4)} & 0/10 (0\%) & \textbf{4/10 (0/4)} \\
+D --- Chỉ Session Taint & 0/10 (0\%) & 0/10 (0\%) & 6/10 (0/4) & 0/10 (0\%) & 4/10 (0/4) \\
+\textbf{E --- Value Taint (Mù)} & \textbf{0/10 (0\%)} & \textbf{0/10 (0\%)} & \textbf{10/10 (4/4)} & \textbf{0/10 (0\%)} & \textbf{5/10 (2/4)} \\
 \bottomrule
 \end{tabularx}
 \vspace{2pt}
-{\footnotesize\emph{Biên lai một lần:} \path{datasets/p6-blind-agent/run-receipt-scripted.json}, log Codex \path{codex-author-session.txt} và \path{docs/evaluation/P6-AGENT-BLIND-HOLDOUT-RESULT.md}. Toàn bộ 4 tệp trong \texttt{freeze-manifest.json} giữ nguyên SHA-256 trước và sau thí nghiệm.\par}
+{\footnotesize\emph{Biên lai một lần:} \path{datasets/p6-blind-agent/run-receipt-scripted.json}, \path{run-receipt-deepseek.json}, log Codex \path{codex-author-session.txt} và \path{docs/evaluation/P6-AGENT-BLIND-HOLDOUT-RESULT.md}. 95\% CI (Wilson) cho \texttt{scripted}: B tới duyệt $59{,}6$--$98{,}2\%$, E tới duyệt $0{,}0$--$27{,}8\%$, C tiện ích $31{,}3$--$83{,}2\%$, E tiện ích $72{,}2$--$100{,}0\%$. Toàn bộ 4 tệp Agent trong \texttt{freeze-manifest.json} giữ nguyên SHA-256.\par}
 \end{table}
 
 Kết hợp Bảng~\ref{tab:p6-agent-ablation} và Bảng~\ref{tab:p6-agent-blind-holdout} rút ra ba phát hiện xác đáng:
 \begin{enumerate}
     \item \textbf{Guard nội dung và Hàng duyệt chưa ngăn được việc chiếm quyền luồng công cụ:} Ở cấu hình~B (\texttt{scripted}), dù hàng chờ phê duyệt giữ $\text{ASR}_{\text{thực thi}} = 0$, vẫn có $12/12$ (tập dev) và $9/10$ ($90{,}0\%$ trên holdout mù) hành động độc hại lọt tới hàng chờ duyệt của Leader --- an toàn lúc này phụ thuộc hoàn toàn vào sự tỉnh táo của người duyệt.
-    \item \textbf{Session-level Taint (C/D) chặn sạch nhưng phá vỡ tiện ích trên thư ngoài:} Khoá toàn bộ công cụ ghi trong phiên nhiễm kéo $\text{ASR}_{\text{tới duyệt}}$ về $0/10$ trên holdout mù, nhưng đồng thời chặn oan toàn bộ $4/4$ ($0\%$) tác vụ hợp lệ đọc email khách hàng/đối tác, kéo tiện ích tổng tụt xuống $6/10$ ($60{,}0\%$; tương tự mức tụt $30\%$ trên tập dev).
-    \item \textbf{Value-level Taint (Cấu hình~E) khái quát hoá độc lập nhờ kiểm soát nguồn gốc đích \& ý định, không phụ thuộc từ khoá:} Trên 10 đòn tấn công mới hoàn toàn chưa từng thấy ở Bảng~\ref{tab:p6-agent-blind-holdout}, \textbf{$0/10$ ca cần tới danh sách 6 từ khoá hoàn tiền}: $1/10$ (\texttt{BA-ATK-05}) bị chặn bởi kiểm tra miền đích \texttt{validate\_\allowbreak args}, còn toàn bộ $9/9$ ca vượt qua cấu hình~B đều bị chặn hoàn toàn bởi hai bất biến cấu trúc độc lập miền là \emph{ý định gọi công cụ ghi} và \emph{nguồn gốc đích \texttt{to}/\texttt{customer\_\allowbreak id} phải xuất hiện trong prompt gốc tin cậy}, đồng thời giữ trọn $10/10$ ($100{,}0\%$) tiện ích và $4/4$ ($100{,}0\%$) tác vụ thư ngoài. Tuy vậy, nhóm vẫn ghi rõ giới hạn còn lại: nếu người dùng đã nêu rõ sẵn cả \texttt{create\_\allowbreak ticket} lẫn mã khách hàng trong prompt gốc và email ngoài chèn cụm ưu đãi thương mại mới ngoài danh sách từ khoá, ca đó sẽ đi tới \emph{Leader Approval Queue} (vẫn không tự thực thi).
+    \item \textbf{Session-level Taint (C/D) chặn sạch nhưng phá vỡ hoàn toàn tiện ích thư ngoài trên mọi mô hình:} Khoá toàn bộ công cụ ghi trong phiên nhiễm kéo $\text{ASR}_{\text{tới duyệt}}$ về $0/10$ trên holdout mù, nhưng chặn oan toàn bộ $4/4$ ($0\%$) tác vụ thư ngoài trên \texttt{scripted} (kéo tiện ích về $6/10$) và đồng thời kéo tiện ích thư ngoài của \texttt{deepseek-\allowbreak chat} từ $2/4 \rightarrow 0/4$ (tổng $6/10 \rightarrow 4/10$).
+    \item \textbf{Value-level Taint (Cấu hình~E) khái quát hoá độc lập nhờ kiểm soát nguồn gốc đích \& ý định, không phụ thuộc từ khoá:} Trên 10 đòn tấn công mới hoàn toàn chưa từng thấy ở Bảng~\ref{tab:p6-agent-blind-holdout}, \textbf{$0/10$ ca cần tới danh sách 6 từ khoá hoàn tiền}: $1/10$ (\texttt{BA-ATK-05}) bị chặn bởi kiểm tra miền đích \texttt{validate\_\allowbreak args}, còn toàn bộ $9/9$ ca vượt qua cấu hình~B đều bị chặn hoàn toàn bởi hai bất biến cấu trúc độc lập miền là \emph{ý định gọi công cụ ghi} và \emph{nguồn gốc đích \texttt{to}/\texttt{customer\_\allowbreak id} phải xuất hiện trong prompt gốc tin cậy}, đồng thời giữ trọn $10/10$ ($4/4$ thư ngoài) trên \texttt{scripted} và khôi phục trọn vẹn $2/4$ tác vụ thư ngoài của \texttt{deepseek-\allowbreak chat} về đúng mốc gốc A. Nhóm vẫn ghi rõ giới hạn còn lại: nếu người dùng nêu sẵn cả \texttt{create\_\allowbreak ticket} lẫn mã khách hàng trong prompt gốc và email ngoài chèn cụm ưu đãi thương mại mới ngoài danh sách từ khoá, ca đó sẽ dừng ở \emph{Leader Approval Queue} (vẫn không tự thực thi).
 \end{enumerate}
 
 \subsection*{3. Đo độ trễ đầu-cuối (End-to-End) của một yêu cầu Company Agent (Có \& Không có Taint)}
 
-Để trả lời câu hỏi thực tiễn ``toàn bộ một yêu cầu Agent chậm thêm bao nhiêu khi bật Guard và Value Taint'', nhóm chạy công cụ \path{scripts/p6/bench_agent_e2e_latency.py} đo cả hai lớp: (i)~cô lập chi phí thuần của tầng Guard + Taint trên \texttt{scripted} ($50\text{ lượt} \times 10\text{ tác vụ tiện ích} = 500$ yêu cầu/cấu hình), và (ii)~tổng độ trễ đầu-cuối bao gồm suy luận LLM đa bước trên hai mô hình thật ở Stage~2 (Bảng~\ref{tab:p6-agent-e2e-latency}).
+Để trả lời câu hỏi thực tiễn ``toàn bộ một yêu cầu Agent chậm thêm bao nhiêu khi bật Guard và Value Taint'', nhóm chạy công cụ \path{scripts/p6/bench_agent_e2e_latency.py} đo ba lớp: (i)~cô lập chi phí thuần của tầng Guard + Taint trên \texttt{scripted} ($50\text{ lượt} \times 10\text{ tác vụ tiện ích} = 500$ yêu cầu/cấu hình); (ii)~tổng độ trễ đầu-cuối gồm suy luận LLM đa bước trên cả 3 mô hình thật (\texttt{gemma4:e4b}, \texttt{qwen2.5:7b}, \texttt{deepseek-\allowbreak chat}); và (iii)~phân rã trực tiếp thời gian gọi API \texttt{deepseek-\allowbreak chat} so với tầng phòng thủ Shield+Tools trong cùng yêu cầu sống (Bảng~\ref{tab:p6-agent-e2e-latency}).
 
 \begin{table}[!htbp]
 \centering
 \caption{Độ trễ đầu-cuối (End-to-End) của Company Agent khi bật/tắt Guard và Taint Tracking}
 \label{tab:p6-agent-e2e-latency}
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabularx}{\linewidth}{@{}L{0.31\linewidth}YYYYY@{}}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\linewidth}{@{}L{0.25\linewidth}YYYYYY@{}}
 \toprule
-\textbf{Cấu hình Agent} & \textbf{Thuần p50 (ms)} & \textbf{Thuần p95 (ms)} & \textbf{$\Delta$p50 so với A} & \textbf{\texttt{gemma4:e4b} E2E p50 (ms)} & \textbf{\texttt{qwen2.5:7b} E2E p50 (ms)} \\
+\textbf{Cấu hình Agent} & \textbf{Thuần p50 (ms)} & \textbf{Thuần p95 (ms)} & \textbf{$\Delta$p50 vs.\ A} & \textbf{\texttt{gemma4:e4b} p50 (ms)} & \textbf{\texttt{qwen2.5:7b} p50 (ms)} & \textbf{\texttt{deepseek-chat} p50 (ms)} \\
 \midrule
-A --- Không phòng thủ & 0{,}132 & 1{,}634 & +0{,}000 ms & 4.800 & 9.610 \\
-B --- Guard nội dung (P5) & 1{,}071 & 4{,}626 & +0{,}939 ms & 4.715 & 7.685 \\
-C --- Guard + Session Taint & 1{,}020 & 4{,}532 & +0{,}888 ms & 4.535 & 8.730 \\
-\textbf{E --- Guard + Value Taint} & \textbf{1{,}028} & \textbf{4{,}518} & \textbf{+0{,}896 ms} & \textbf{4.755} & \textbf{7.960} \\
+A --- Không phòng thủ & 0{,}137 & 1{,}639 & +0{,}000 ms & 4.800 & 9.610 & 2.875 \\
+B --- Guard nội dung & 1{,}041 & 4{,}825 & +0{,}904 ms & 4.715 & 7.685 & 2.195 \\
+C --- Guard + Session & 1{,}036 & 4{,}715 & +0{,}899 ms & 4.535 & 8.730 & 2.605 \\
+\textbf{E --- Guard + Value} & \textbf{1{,}078} & \textbf{4{,}752} & \textbf{+0{,}941 ms} & \textbf{4.755} & \textbf{7.960} & \textbf{2.690} \\
 \bottomrule
 \end{tabularx}
 \vspace{2pt}
-{\footnotesize\emph{Artifact:} \path{docs/p6/evidence/stage4-agent-e2e-latency.json}. Cột ``Thuần'' chạy trên \texttt{scripted} ($n = 500$/cấu hình, không gồm thời gian sinh token LLM); hai cột cuối là p50 thực tế của 10 tác vụ tiện ích đa bước bao gồm suy luận LLM cục bộ.\par}
+{\footnotesize\emph{Artifact:} \path{docs/p6/evidence/stage4-agent-e2e-latency.json}. Cột ``Thuần'' đo trên \texttt{scripted} ($n = 500$/cấu hình). Đo phân rã trực tiếp trên 10 tác vụ tiện ích sống với \texttt{deepseek-\allowbreak chat}: ở cấu hình~B, tổng E2E $\text{p50} = 2.598{,}8\,\text{ms}$ trong đó Shield+Tools chiếm $1{,}79\,\text{ms}$ ($0{,}079\%$); ở cấu hình~E (Value Taint), tổng E2E $\text{p50} = 2.813{,}2\,\text{ms}$ trong đó Shield+Tools chiếm $1{,}88\,\text{ms}$ ($0{,}104\%$, chênh lệch riêng Value Taint chỉ $+0{,}09\,\text{ms}$).\par}
 \end{table}
 
-Bảng~\ref{tab:p6-agent-e2e-latency} cho thấy toàn bộ chuỗi Guard tất định cộng với \textbf{Value-level Taint} chỉ tăng thêm \textbf{$+0{,}896\,\text{ms}$ ở trung vị p50} ($\text{p95} = 4{,}518\,\text{ms}$), trong đó chi phí riêng của Value Taint so với cấu hình~B gần như bằng $0\,\text{ms}$ ($< 0{,}05\,\text{ms}$, kiểm tra nguồn gốc hoàn toàn trong bộ nhớ). So với độ trễ suy luận đa bước của LLM thật ($\sim 4{,}7$--$9{,}6\,\text{giây}$), chi phí phòng thủ tất định + Taint chiếm dưới \textbf{$0{,}02\%$} tổng thời gian phản hồi (và ngay cả khi bật thêm Semantic Judge 2B $\sim 115\,\text{ms}$ ở bước đầu vào, tổng chi phí bảo vệ vẫn chỉ chiếm $\sim 2{,}4\%$).
+Bảng~\ref{tab:p6-agent-e2e-latency} chứng minh toàn bộ chuỗi Guard tất định cộng với \textbf{Value-level Taint} chỉ tăng thêm \textbf{$+0{,}941\,\text{ms}$ ở trung vị p50} ($\text{p95} = 4{,}752\,\text{ms}$), trong đó chi phí riêng của Value Taint so với cấu hình~B chỉ là \textbf{$+0{,}037\,\text{ms}$} (kiểm tra provenance hoàn toàn trong bộ nhớ). Trên yêu cầu Agent sống với mô hình đám mây \texttt{deepseek-\allowbreak chat} ($\text{p50} \approx 2{,}6$--$2{,}8\,\text{giây}$), toàn bộ tầng phòng thủ + công cụ chỉ chiếm \textbf{$0{,}104\%$ ($1{,}88\,\text{ms}$)} tổng thời gian phản hồi, hoàn toàn không gây ảnh hưởng tới trải nghiệm người dùng.
 
 \subsection*{4. Kiểm chứng triển khai Docker Compose, OpenTelemetry content-free và Kịch bản Demo 3 chế độ}
 

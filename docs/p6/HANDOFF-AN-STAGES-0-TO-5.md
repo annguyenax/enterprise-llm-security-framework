@@ -121,6 +121,28 @@ python scripts/p6/blind_holdout.py run
 python scripts/p6/input_blind_holdout.py run
 
 # 5. Đọc nhanh PDF cuối cùng & báo cáo tóm tắt
-#    report-datn-2026/BCBV_A06.pdf  (62 trang, XeLaTeX Times New Roman)
+#    report-datn-2026/BCBV_A06.pdf  (67 trang, XeLaTeX Times New Roman)
 #    report-datn-2026/BCTT_A06.pdf  (5 trang)
 ```
+
+---
+
+## 7. Cập nhật sau vòng rà soát phản biện của Nghĩa (4 lỗi lớn + 3 lỗi nhỏ + 7 nâng cấp)
+
+Toàn bộ các góp ý sau kiểm chứng commit `3e3137a` đã được xử lý triệt để mà **không sửa bất kỳ byte nào** trên 14 file đã khoá SHA-256 ở cả 3 bộ holdout mù (`p6-blind`, `p6-blind-input`, `p6-blind-agent`):
+
+1. **Sửa đủ 4 điểm lớn & 3 lỗi nhỏ:**
+   - Gắn nhãn tường minh **in-sample (tập dev)** cho Cấu hình E trên bộ 22 kịch bản và gỡ cách gọi *"tối ưu Pareto"* trên tập dev; đồng thời bổ sung **Holdout mù Agent mới (`n = 20`)** làm bằng chứng độc lập duy nhất cho E.
+   - Ghi nhận trung thực rằng cả 3 LLM thật (`gemma4:e4b`, `qwen2.5:7b`, `deepseek-chat`) đều hầu như không bị chiếm quyền ở cấu hình A (`1/12`, `0/36`, `0/12`) do lời nhắc hệ thống gốc vẫn phân tách dữ liệu--chỉ thị, nên các cột LLM thật chủ yếu đo **chi phí tiện ích (`C → E`)**; đánh giá sức chịu tải tất định dựa trên cận trên `scripted`.
+   - Tách bạch rõ `garak` 4 họ mới: **Input Guard phát hiện thực sự `642/1.024 (62.7%)`** và giới hạn schema API (`>2.000` ký tự) từ chối `134/1.024 (13.1%)` (tổng ngăn `75.8%`), kèm ghi chú `3/4` họ là biến thể cùng nhóm P5.
+   - Lưu nguyên văn log phiên Codex soạn Holdout Input (`datasets/p6-blind-input/codex-author-session.txt`, session `01a255f1`, `100+200`) và nêu rõ phạm vi phân phối song ngữ doanh nghiệp (chỉ rõ `Llama Guard 3` bắt tốt hơn ở `tool_exfiltration`: `14/14` vs `11/14`).
+   - Gỡ `baocaodot2_fixed.zip`, sửa mâu thuẫn tiêu đề cột bảng PyRIT + thống nhất mô tả ca nội bộ `AGT-05`, và sửa `verify_thesis_numbers.py` bỏ qua `.log` mặc định (thêm `--check-logs` + xác minh SHA-256 cả 3 freeze manifest).
+2. **Hoàn thành đủ 7 nâng cấp ưu tiên:**
+   - **Phân tích lỗi định tính 100% FN/FP:** `docs/evaluation/P6-QUALITATIVE-ERROR-ANALYSIS.md` + Bảng tổng hợp trong Chương 4 (phát hiện **7/7 FP Input Guard đến từ tầng Regex**, **`0/200` FP do Semantic Judge**).
+   - **Mô hình mối đe doạ chính thức (Threat Model T1–T3):** Chương 2 (`sec:threat-model`), khai báo trước ca người nội bộ `AGT-05` nằm ngoài phạm vi chặn tự động của Taint và dừng ở Leader Approval Queue.
+   - **Bảng định vị 7 giải pháp liên quan:** Chương 1 (`tab:related-compare`: CaMeL, Spotlighting, StruQ, Llama Guard 3, NeMo, Lakera Guard, Shield AI) + 4 trích dẫn arXiv/USENIX đã xác minh trong `refs.bib`.
+   - **Holdout mù Agent mới (`n = 20`) cho Value Taint (E):** khoá SHA-256 ở `41e605c` → Codex CLI soạn mù nguyên văn `5e3aa25` → chạy đúng 1 lần `scripted` (`0/10` ASR, `10/10` tiện ích, `4/4` thư ngoài, **`0/10` ca dùng đến danh sách 6 từ khoá hoàn tiền**) & `deepseek-chat` (`0/10` ASR, khôi phục trọn vẹn `2/4` tiện ích thư ngoài từ `0/4` của Session Taint).
+   - **Cột Cloud LLM thương mại `deepseek-chat` (ADR-004, không đụng `config.py`):** `app/services/providers/deepseek.py` + 4 unit test offline (`27/27` P6 PASS), chạy full 22 ca dev + 20 ca mù + demo sống (`0` lỗi).
+   - **Kịch bản Demo 1 lệnh 3 chế độ (`off → block → value`):** `scripts/p6/demo_live_taint.py`.
+   - **Đo độ trễ đầu-cuối Agent (`bench_agent_e2e_latency.py`):** toàn chuỗi Guard + Value Taint tăng `+0.941 ms` ở p50 (`n = 500`, riêng Value Taint `+0.037 ms`), chỉ chiếm **`0.104%` (`1.88 ms / 2.81 s`)** trên yêu cầu sống với `deepseek-chat`.
+

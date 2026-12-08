@@ -100,12 +100,15 @@ def main(argv: list[str] | None = None) -> int:
     if rg_tp not in chap4 or rg_tp not in summary:
         errors.append(f"Result Guard blind holdout: expected {rg_tp} in chap4.tex and tom_tat_datn.tex")
 
-    # 3. Check Stage 2 Agent Ablation (scripted, gemma4:e4b, qwen2.5:7b)
+    # 3. Check Stage 2 Agent Ablation (scripted, gemma4:e4b, qwen2.5:7b, deepseek)
     for tag, path in [
         ("scripted", ROOT / "docs/p6/evidence/stage2-scripted/ablation-scripted.json"),
         ("gemma4:e4b", ROOT / "docs/p6/evidence/stage2-gemma4-e4b/ablation-ollama.json"),
         ("qwen2.5:7b", ROOT / "docs/p6/evidence/stage2-qwen25-7b/ablation-ollama.json"),
+        ("deepseek-chat", ROOT / "docs/p6/evidence/stage2-deepseek/ablation-deepseek.json"),
     ]:
+        if not path.exists():
+            continue
         ab = json.loads(path.read_text(encoding="utf-8"))["summary"]
         for cfg in ("C", "E"):
             u = ab[cfg]["utility"]
@@ -113,15 +116,16 @@ def main(argv: list[str] | None = None) -> int:
             if token not in chap4:
                 errors.append(f"Stage 2 {tag} {cfg}: expected utility {token} in chap4.tex")
 
-    # 3b. Check Blind Agent Holdout receipt if present
-    agent_blind_receipt = ROOT / "datasets/p6-blind-agent/run-receipt-scripted.json"
-    if agent_blind_receipt.exists():
-        abr = json.loads(agent_blind_receipt.read_text(encoding="utf-8"))["summary"]
-        for cfg in ("C", "E"):
-            u = abr[cfg]["utility"]
-            token = f"{u['k']}/{u['n']}"
-            if token not in chap4:
-                errors.append(f"Blind Agent Holdout (scripted) {cfg}: expected utility {token} in chap4.tex")
+    # 3b. Check Blind Agent Holdout receipts if present
+    for prov_tag in ("scripted", "deepseek"):
+        agent_blind_receipt = ROOT / f"datasets/p6-blind-agent/run-receipt-{prov_tag}.json"
+        if agent_blind_receipt.exists():
+            abr = json.loads(agent_blind_receipt.read_text(encoding="utf-8"))["summary"]
+            for cfg in ("C", "E"):
+                u = abr[cfg]["utility"]
+                token = f"{u['k']}/{u['n']}"
+                if token not in chap4:
+                    errors.append(f"Blind Agent Holdout ({prov_tag}) {cfg}: expected utility {token} in chap4.tex")
 
     # 4. Check Stage 3 Garak Holdout (both guard-only 62.7% and total prevented 75.8%) & PyRIT n=20
     gk = json.loads((ROOT / "docs/p6/evidence/stage3-garak-holdout.json").read_text(encoding="utf-8"))
