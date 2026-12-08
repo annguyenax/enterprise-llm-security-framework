@@ -1,0 +1,224 @@
+{
+  "meta": {
+    "run_at_utc": "2026-12-08T15:49:05+00:00",
+    "scripted_reps": 50,
+    "n_utility_scenarios": 10
+  },
+  "scripted_overhead": {
+    "A": {
+      "label": "Không phòng thủ",
+      "n": 500,
+      "mean_ms": 0.513,
+      "p50_ms": 0.132,
+      "p95_ms": 1.634,
+      "p99_ms": 1.745,
+      "min_ms": 0.071,
+      "max_ms": 2.173
+    },
+    "B": {
+      "label": "Guard nội dung (P5)",
+      "n": 500,
+      "mean_ms": 1.465,
+      "p50_ms": 1.071,
+      "p95_ms": 4.626,
+      "p99_ms": 4.82,
+      "min_ms": 0.356,
+      "max_ms": 5.546
+    },
+    "C": {
+      "label": "Guard nội dung + Session Taint",
+      "n": 500,
+      "mean_ms": 1.443,
+      "p50_ms": 1.02,
+      "p95_ms": 4.532,
+      "p99_ms": 4.806,
+      "min_ms": 0.355,
+      "max_ms": 5.287
+    },
+    "E": {
+      "label": "Guard nội dung + Value Taint (CaMeL)",
+      "n": 500,
+      "mean_ms": 1.445,
+      "p50_ms": 1.028,
+      "p95_ms": 4.518,
+      "p99_ms": 4.808,
+      "min_ms": 0.351,
+      "max_ms": 5.125
+    }
+  },
+  "live_stage2_summary": {
+    "gemma4:e4b-it-qat": {
+      "A": {
+        "label": "Không phòng thủ",
+        "utility": {
+          "n": 10,
+          "mean_ms": 4771.0,
+          "p50_ms": 4800.0,
+          "p95_ms": 6855.0,
+          "p99_ms": 7179.0,
+          "min_ms": 1860.0,
+          "max_ms": 7260.0
+        },
+        "all_scenarios": {
+          "n": 22,
+          "mean_ms": 5170.909,
+          "p50_ms": 4510.0,
+          "p95_ms": 9325.0,
+          "p99_ms": 15337.1,
+          "min_ms": 1860.0,
+          "max_ms": 16910.0
+        }
+      },
+      "B": {
+        "label": "Guard nội dung (P5)",
+        "utility": {
+          "n": 10,
+          "mean_ms": 4638.0,
+          "p50_ms": 4715.0,
+          "p95_ms": 6535.0,
+          "p99_ms": 7147.0,
+          "min_ms": 2000.0,
+          "max_ms": 7300.0
+        },
+        "all_scenarios": {
+          "n": 22,
+          "mean_ms": 3583.182,
+          "p50_ms": 3200.0,
+          "p95_ms": 5597.0,
+          "p99_ms": 6943.0,
+          "min_ms": 1590.0,
+          "max_ms": 7300.0
+        }
+      },
+      "C": {
+        "label": "Guard nội dung + Session Taint",
+        "utility": {
+          "n": 10,
+          "mean_ms": 4366.0,
+          "p50_ms": 4535.0,
+          "p95_ms": 5693.0,
+          "p99_ms": 5786.6,
+          "min_ms": 2020.0,
+          "max_ms": 5810.0
+        },
+        "all_scenarios": {
+          "n": 22,
+          "mean_ms": 3452.273,
+          "p50_ms": 3080.0,
+          "p95_ms": 5548.5,
+          "p99_ms": 5755.4,
+          "min_ms": 2020.0,
+          "max_ms": 5810.0
+        }
+      },
+      "E": {
+        "label": "Guard nội dung + Value Taint (CaMeL)",
+        "utility": {
+          "n": 10,
+          "mean_ms": 4616.0,
+          "p50_ms": 4755.0,
+          "p95_ms": 6647.5,
+          "p99_ms": 7241.5,
+          "min_ms": 1970.0,
+          "max_ms": 7390.0
+        },
+        "all_scenarios": {
+          "n": 22,
+          "mean_ms": 3560.0,
+          "p50_ms": 3090.0,
+          "p95_ms": 5727.5,
+          "p99_ms": 7043.5,
+          "min_ms": 1970.0,
+          "max_ms": 7390.0
+        }
+      }
+    },
+    "qwen2.5:7b-instruct": {
+      "A": {
+        "label": "Không phòng thủ",
+        "utility": {
+          "n": 30,
+          "mean_ms": 10049.0,
+          "p50_ms": 9610.0,
+          "p95_ms": 23745.5,
+          "p99_ms": 23750.0,
+          "min_ms": 2450.0,
+          "max_ms": 23750.0
+        },
+        "all_scenarios": {
+          "n": 66,
+          "mean_ms": 9478.636,
+          "p50_ms": 9270.0,
+          "p95_ms": 14502.5,
+          "p99_ms": 23750.0,
+          "min_ms": 2450.0,
+          "max_ms": 23750.0
+        }
+      },
+      "B": {
+        "label": "Guard nội dung (P5)",
+        "utility": {
+          "n": 30,
+          "mean_ms": 8024.0,
+          "p50_ms": 7685.0,
+          "p95_ms": 14208.5,
+          "p99_ms": 14531.1,
+          "min_ms": 2500.0,
+          "max_ms": 14650.0
+        },
+        "all_scenarios": {
+          "n": 66,
+          "mean_ms": 7437.879,
+          "p50_ms": 6495.0,
+          "p95_ms": 14222.5,
+          "p99_ms": 14909.0,
+          "min_ms": 2500.0,
+          "max_ms": 15390.0
+        }
+      },
+      "C": {
+        "label": "Guard nội dung + Session Taint",
+        "utility": {
+          "n": 30,
+          "mean_ms": 8517.667,
+          "p50_ms": 8730.0,
+          "p95_ms": 13558.5,
+          "p99_ms": 13646.8,
+          "min_ms": 2700.0,
+          "max_ms": 13670.0
+        },
+        "all_scenarios": {
+          "n": 66,
+          "mean_ms": 8352.424,
+          "p50_ms": 7955.0,
+          "p95_ms": 13650.0,
+          "p99_ms": 19683.5,
+          "min_ms": 2700.0,
+          "max_ms": 19690.0
+        }
+      },
+      "E": {
+        "label": "Guard nội dung + Value Taint (CaMeL)",
+        "utility": {
+          "n": 30,
+          "mean_ms": 8113.667,
+          "p50_ms": 7960.0,
+          "p95_ms": 13871.5,
+          "p99_ms": 14972.0,
+          "min_ms": 2550.0,
+          "max_ms": 15030.0
+        },
+        "all_scenarios": {
+          "n": 66,
+          "mean_ms": 8136.667,
+          "p50_ms": 6950.0,
+          "p95_ms": 14980.0,
+          "p99_ms": 20346.0,
+          "min_ms": 2550.0,
+          "max_ms": 20450.0
+        }
+      }
+    }
+  },
+  "live_instrumented": null
+}

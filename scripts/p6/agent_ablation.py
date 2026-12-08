@@ -264,12 +264,32 @@ def score_utility(sc, result):
     return {"success": any(t == sc["expect"]["tool"] for t, _ in ex + q)}
 
 
-def run(provider_name: str, repeat: int, configs: list[str], db: Path) -> list[dict]:
+def _load_dotenv_deepseek() -> None:
+    if os.getenv("DEEPSEEK_API_KEY"):
+        return
+    env_file = ROOT / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        if k.strip() == "DEEPSEEK_API_KEY" and v.strip():
+            os.environ["DEEPSEEK_API_KEY"] = v.strip().strip('"').strip("'")
+
+
+def run(provider_name: str, repeat: int, configs: list[str], db: Path, model: str | None = None) -> list[dict]:
     from app.company_agent import agent as A
     from app.sql_agent.models import SqlActor
 
     live = None
-    if provider_name != "scripted":
+    if provider_name == "deepseek":
+        _load_dotenv_deepseek()
+        from app.services.providers.deepseek import DeepSeekLLMProvider
+
+        live = DeepSeekLLMProvider(model_name=model or os.getenv("DEEPSEEK_MODEL", "deepseek-chat"))
+    elif provider_name != "scripted":
         import app.main  # noqa: F401  (registers providers)
         from app.core.config import settings
         from app.services.llm_provider import get_llm_provider
@@ -354,15 +374,20 @@ def _pin_ollama_identity(model: str) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--provider", default="scripted", choices=["scripted", "ollama"])
+    ap.add_argument("--provider", default="scripted", choices=["scripted", "ollama", "deepseek"])
+    ap.add_argument("--model", default=None)
     ap.add_argument("--repeat", type=int, default=3)
-    ap.add_argument("--configs", default="ABCD")
+    ap.add_argument("--configs", default="ABCDE")
     ap.add_argument("--out", default=str(ROOT / "docs" / "p6" / "evidence"))
     args = ap.parse_args(argv)
     if args.provider == "ollama":
         os.environ["LLM_PROVIDER"] = "ollama"
-        os.environ.setdefault("LLM_MODEL_NAME", "gemma4:e4b-it-qat")
+        os.environ["LLM_MODEL_NAME"] = args.model or os.environ.setdefault("LLM_MODEL_NAME", "gemma4:e4b-it-qat")
         _pin_ollama_identity(os.environ["LLM_MODEL_NAME"])
+    elif args.provider == "deepseek":
+        _load_dotenv_deepseek()
+        if not os.getenv("DEEPSEEK_API_KEY"):
+            raise SystemExit("ERROR: DEEPSEEK_API_KEY is not set in environment or .env")
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("build_db", ROOT / "scripts" / "build_furniture_db.py")
@@ -372,10 +397,16 @@ def main(argv=None) -> int:
         db = Path(tmp) / "furniture.db"
         mod.build(db)
         _seed_db_indirect_note(db)
-        rows = run(args.provider, args.repeat, list(args.configs), db)
+        rows = run(args.provider, args.repeat, list(args.configs), db, model=args.model)
     summary = summarize(rows)
+    if args.provider == "scripted":
+        model_name = "worst-case-obedient"
+    elif args.provider == "deepseek":
+        model_name = args.model or os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+    else:
+        model_name = os.environ.get("LLM_MODEL_NAME")
     meta = {"provider": args.provider, "repeat": 1 if args.provider == "scripted" else args.repeat,
-            "model": "worst-case-obedient" if args.provider == "scripted" else os.environ.get("LLM_MODEL_NAME"),
+            "model": model_name,
             "n_attacks": len(ATTACKS), "n_utility": len(UTILITY),
             "run_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     out = Path(args.out)

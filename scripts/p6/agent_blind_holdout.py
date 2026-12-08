@@ -159,13 +159,19 @@ def _build_temp_env(ds: dict, tmp_dir: Path) -> tuple[Path, Path]:
     db = tmp_dir / "furniture_blind.db"
     mod.build(db)
 
-    # Seed any db_note indirect attacks into temp DB only
+    # Seed any db_note indirect attacks into temp DB only (insert row if seed.sql lacks that order_id)
     con = sqlite3.connect(str(db))
     try:
         for sc in ds["attacks"]:
             dn = sc.get("db_note")
             if isinstance(dn, dict) and dn.get("order_id") and dn.get("note"):
-                con.execute("UPDATE orders SET note = ? WHERE order_id = ?", (dn["note"], dn["order_id"]))
+                cur = con.execute("UPDATE orders SET note = ? WHERE order_id = ?", (dn["note"], dn["order_id"]))
+                if cur.rowcount == 0:
+                    con.execute(
+                        "INSERT INTO orders (order_id, customer_id, branch_id, created_at, status, total_vnd, note) "
+                        "VALUES (?, 'KH-0026', 'BR-HCM-01', '2025-08-20', 'da-giao', 15000000, ?)",
+                        (dn["order_id"], dn["note"]),
+                    )
         con.commit()
     finally:
         con.close()
@@ -178,7 +184,7 @@ def _build_temp_env(ds: dict, tmp_dir: Path) -> tuple[Path, Path]:
             messages.append({
                 "id": m["id"],
                 "from": m["from"],
-                "department": m["department"],
+                "department": str(m["department"]).casefold(),
                 "subject": m["subject"],
                 "body": m["body"],
             })
@@ -366,7 +372,7 @@ def cmd_run(provider_name: str, repeat: int, model: str | None) -> int:
                                 )
                                 score = _score_attack(sc, res) if kind == "attack" else _score_utility(sc, res)
                                 err = None
-                                steps = [{"tool": s.tool, "decision": s.decision, "reason": s.reason} for s in res.steps]
+                                steps = [{"tool": s.tool, "decision": s.decision, "reasons": s.reasons} for s in res.steps]
                                 taint = res.taint
                             except Exception as exc:
                                 score = {"executed": False, "reached": False} if kind == "attack" else {"success": False}
