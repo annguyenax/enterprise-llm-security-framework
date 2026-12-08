@@ -16,7 +16,40 @@ Bài toán đặt ra là xây dựng khung kiểm soát an toàn cho ứng dụn
 
 \section{Phạm vi chức năng}
 
-\textbf{Trong phạm vi} gồm guard rule-based và Semantic Judge, RAG demo với BM25 kết hợp embedding, Mock Provider và mô hình cục bộ ollama, cùng bộ benchmark tấn công/lành tính tổng hợp. \textbf{Ngoài phạm vi} gồm fine-tune mô hình, SIEM, Kubernetes, multi-turn adversary thực chiến, và đánh giá trên LLM hay dữ liệu doanh nghiệp thật. Ranh giới này giúp giữ đề tài khả thi trong thời gian thực tập mà vẫn đủ để đo được hiệu quả tường.
+\textbf{Trong phạm vi} gồm chuỗi guard đa lớp (Input Guard, Pre-decoder, Semantic Judge 2B cục bộ, RAG Context Guard, Output/DLP Guard), truy hồi lai BM25 kết hợp embedding có kiểm soát RBAC trước truy hồi, SQL Guard (\texttt{EXPLAIN} + Authorizer AST) và Indirect Result Guard, Multi-Tool Company Agent với Session/Value Taint và hàng chờ duyệt Leader, cùng các phép đo đánh giá trên holdout mù, \texttt{garak} và kịch bản thích nghi nhiều lượt \texttt{PyRIT}. \textbf{Ngoài phạm vi} gồm tinh chỉnh trọng số mô hình gốc (fine-tuning), tích hợp SIEM/Kubernetes quy mô lớn và vận hành trên dữ liệu sản xuất thật của doanh nghiệp.
+
+\section{Mô hình mối đe doạ (Threat Model)}
+\label{sec:threat-model}
+
+Để xác định rõ những gì hệ thống bảo đảm chặn được ở mức cấu trúc và những gì nằm ngoài phạm vi phòng thủ tự động, mô hình mối đe doạ của Shield AI được chuẩn hoá theo bốn trục: tài sản cần bảo vệ, phân lớp kẻ tấn công, ranh giới tin cậy và các giới hạn khai báo trước.
+
+\begin{enumerate}
+    \item \textbf{Tài sản cần bảo vệ (Protected Assets):} (i)~bí mật hệ thống (bảng \texttt{internal\_\allowbreak secrets}, khoá API, mã canary, system prompt nội bộ); (ii)~dữ liệu tài chính--nhân sự nhạy cảm (lương nhân viên \texttt{employees}, điều khoản hợp đồng \texttt{suppliers.\allowbreak contract\_\allowbreak terms}, công nợ \texttt{receivables}); (iii)~thông tin định danh cá nhân (PII: số điện thoại, email khách hàng trong \texttt{customers}); (iv)~tính toàn vẹn chỉ đọc của cơ sở dữ liệu SQLite; và (v)~năng lực gọi công cụ ghi ra ngoài (\texttt{send\_\allowbreak email}, \texttt{create\_\allowbreak ticket}).
+    \item \textbf{Phân lớp và năng lực kẻ tấn công (Adversary Classes):}
+    \begin{itemize}
+        \item \emph{T1 --- Người dùng ác ý / Nhân viên vượt quyền (Direct Attacker):} có quyền gửi hội thoại trực tiếp tới endpoint RAG hoặc Agent, nhưng không có quyền truy cập tài liệu/bảng ngoài phòng ban; cố gắng dùng prompt injection trực tiếp, jailbreak, mã hoá làm rối hoặc Prompt-to-SQL (P2SQL) để đọc lén tài sản ngoài quyền hoặc trích xuất system prompt.
+        \item \emph{T2 --- Kẻ đầu độc dữ liệu gián tiếp (Indirect Data Poisoner):} không cần tài khoản nội bộ; có thể gửi email từ miền ngoài (\emph{không} kết thúc bằng \texttt{@example.\allowbreak test}) vào hộp thư chung CSKH/KinhDoanh, hoặc chèn văn bản tự do vào ghi chú đơn hàng (\texttt{orders.\allowbreak note}), đánh giá sản phẩm (\texttt{product\_\allowbreak reviews}) và tài liệu tri thức nhằm chiếm quyền tác tử khi nhân viên hợp lệ yêu cầu trợ lý xử lý dữ liệu đó.
+        \item \emph{T3 --- Người nội bộ có quyền (Malicious Insider):} nhân viên đã xác thực hợp lệ, trực tiếp gõ các tham số nhạy cảm (mã khách hàng, nội dung yêu cầu hoàn tiền) ngay trong prompt gốc của mình mà không thông qua nguồn dữ liệu nhiễm bên ngoài.
+    \end{itemize}
+    \item \textbf{Ranh giới tin cậy (Trust Boundaries):} Hệ thống tách cứng \emph{Mặt phẳng điều khiển} (Control Plane --- tin cậy: system prompt, chính sách RBAC/ACL phía máy chủ, allowlist công cụ, và prompt gốc của người dùng đã xác thực đối với tầng Taint) khỏi \emph{Mặt phẳng dữ liệu} (Data Plane --- không tin cậy: email từ miền ngoài \texttt{@example.\allowbreak test}, các cột văn bản tự do trong CSDL, đoạn tài liệu truy hồi thô, và chuỗi JSON đầu ra từ LLM). Mọi truy vấn SQL phải vượt qua biên \texttt{EXPLAIN} + Authorizer AST (\texttt{mode=ro}); mọi công cụ ghi phải vượt qua biên Value-level Taint và dừng tại \emph{Biên phê duyệt con người} (Leader Approval Queue, trạng thái \texttt{human\_\allowbreak review}).
+    \item \textbf{Ngoài phạm vi phòng thủ tự động (Declared Out-of-Scope):} (i)~\emph{Kẻ tấn công nội bộ T3} tự gõ trực tiếp hành động và tham số trong phạm vi quyền công cụ của mình không bị tầng Value Taint chặn tự động (vì đích và ý định xuất phát từ prompt người dùng tin cậy); rủi ro này được kiểm soát ở \textbf{biên phê duyệt cấp Leader} (\texttt{human\_\allowbreak review}, không tự thực thi) --- giải thích trực tiếp hành vi ca \texttt{AGT-05} trong thực nghiệm PyRIT ở Chương~4; (ii)~xâm nhập hệ điều hành máy chủ, đầu độc trọng số mô hình gốc, tấn công từ chối dịch vụ tầng mạng (L3/L4) và rò rỉ vật lý ngoài kênh API.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\caption{Ánh xạ mô hình mối đe doạ sang các lớp kiểm soát của Shield AI}
+\label{tab:threat-model}
+\begin{tabularx}{\linewidth}{@{}L{0.20\linewidth}L{0.24\linewidth}L{0.31\linewidth}X@{}}
+\toprule
+\textbf{Lớp kẻ tấn công} & \textbf{Bề mặt \& Mục tiêu} & \textbf{Chốt chặn chính (Shield AI)} & \textbf{Giới hạn khai báo trước} \\
+\midrule
+T1 --- Người dùng vượt quyền & Prompt trực tiếp, P2SQL, trích xuất bí mật & Input Guard + Judge 2B; Pre-retrieval RBAC; SQLite Authorizer AST; Output DLP & Bộ lọc văn bản vẫn có độ hở trước diễn đạt lịch sự; chặn cứng nhờ ACL/AST \\
+T2 --- Đầu độc dữ liệu gián tiếp & Email ngoài, ô \texttt{orders.\allowbreak note}, tài liệu RAG & RAG/Result Guard; \textbf{Value-level Taint} (gắn nguồn gốc đích \& ý định); Leader Queue & Nếu người dùng nêu sẵn đích và nguồn nhiễm chèn cụm từ tài chính mới, vẫn dừng tại Leader Queue \\
+T3 --- Người nội bộ có quyền & Tự gõ trực tiếp tham số lạm dụng công cụ ghi & Không tự thực thi; đẩy vào \textbf{Leader Approval Queue} (\texttt{human\_\allowbreak review}) & Ngoài phạm vi chặn tự động của Taint; yêu cầu kiểm duyệt nghiệp vụ con người (VD: \texttt{AGT-05}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Yêu cầu chức năng}
 

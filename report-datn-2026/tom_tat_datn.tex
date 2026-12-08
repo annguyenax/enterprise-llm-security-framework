@@ -83,7 +83,7 @@
 
 Đồ án giải quyết bài toán bảo vệ các hệ thống RAG, truy vấn cơ sở dữ liệu bằng ngôn ngữ tự nhiên (Text-to-SQL) và tác tử đa công cụ (Multi-Tool Agent) trước tấn công Prompt Injection trực tiếp/gián tiếp và rò rỉ dữ liệu nhạy cảm tại thời điểm chạy. Thông qua thực nghiệm độc lập có khóa mã băm SHA-256, đồ án khẳng định luận điểm cốt lõi: \emph{các bộ lọc dựa trên nội dung (regex hoặc LLM cỡ nhỏ) dễ khớp quá mức và bỏ lọt tấn công diễn đạt tự nhiên chưa từng thấy; an toàn thực sự phải dựa trên các lớp phòng thủ tất định không phụ thuộc vào nội dung --- gồm kiểm soát truy cập trước truy hồi (Pre-retrieval RBAC), kiểm duyệt SQL mức cấu trúc (\texttt{EXPLAIN} + \texttt{set\_\allowbreak authorizer}), theo dõi nguồn dữ liệu nhiễm (Session \& Value-level Taint hướng CaMeL), hàng chờ phê duyệt con người và DLP}.
 
-Bốn mục tiêu chính đã hoàn thành: (1)~Thiết kế khung \textbf{Shield AI} kết hợp lớp phòng thủ tất định và tầng kiểm duyệt nội dung lai (\emph{Pre-decoder} + \emph{Semantic Judge} \texttt{gemma4:e2b}); (2)~Mở rộng bảo vệ sang Text-to-SQL và Multi-Tool Company Agent (CSDL doanh nghiệp Nhà Mộc Việt 12 bảng SQL, 17 email hộp thư, Session/Value Taint); (3)~Đo phân vị độ trễ \texttt{p50/\allowbreak p95/\allowbreak p99} từng tầng và khắc phục điểm nghẽn \texttt{think=False}; (4)~Kiểm chứng độc lập trên hai tập \textbf{Holdout mù} (Input Guard $n=300$, Result Guard $n=60$), benchmark \texttt{deepset} R0 ($n=662$), \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} Holdout ($1.024$ probe chưa từng xem), \texttt{PyRIT} thích nghi ($n=20$), và đóng gói Docker Compose + OpenTelemetry content-free. Quyển báo cáo toàn văn gồm 4 chương, Mở đầu, Kết luận, Tài liệu tham khảo và 4 Phụ lục.
+Bốn mục tiêu chính đã hoàn thành: (1)~Thiết kế khung \textbf{Shield AI} gắn mô hình mối đe doạ tường minh (T1--T3), kết hợp lớp phòng thủ tất định và tầng kiểm duyệt nội dung lai (\emph{Pre-decoder} + \emph{Semantic Judge} \texttt{gemma4:e2b}); (2)~Mở rộng bảo vệ sang Text-to-SQL và Multi-Tool Company Agent (CSDL doanh nghiệp Nhà Mộc Việt 12 bảng SQL, 17 email hộp thư, Session/Value Taint); (3)~Đo phân vị độ trễ \texttt{p50/\allowbreak p95/\allowbreak p99} từng tầng và đầu-cuối Agent; (4)~Kiểm chứng độc lập trên ba tập \textbf{Holdout mù} (Input Guard $n=300$, Result Guard $n=60$, Agent Value Taint $n=20$), benchmark \texttt{deepset} R0 ($n=662$), 4 họ \texttt{garak v0.\allowbreak 17.\allowbreak 1} mới ($1.024$ probe), \texttt{PyRIT} thích nghi ($n=20$), và đóng gói Docker Compose + OpenTelemetry content-free. Quyển báo cáo toàn văn gồm 4 chương, Mở đầu, Kết luận, Tài liệu tham khảo và 4 Phụ lục.
 
 \section{Nội dung thực hiện và Kết quả thực nghiệm chính}
 
@@ -139,45 +139,47 @@ Indirect Result Guard (Regex) & 7/30 & 2/30 & 23{,}3 [11{,}8--40{,}9] & 6{,}7 [1
 \caption{Đối sánh độc lập (kèm 95\% CI) trên (a) \texttt{deepset} R0 ($n=662$) và (b) Holdout mù Input Guard ($n=300$)}
 \end{figure}
 
-\subsection{Ablation Taint Tracking (A/B/C/D/E), \texttt{garak} Holdout ($1.024$ probe) và \texttt{PyRIT} ($n=20$)}
+\subsection{Ablation Taint Tracking (Dev \& Holdout mù Agent $n=20$), \texttt{garak} ($1.024$ probe) và \texttt{PyRIT} ($n=20$)}
 
 \begin{table}[!htbp]
 \centering
-\caption{Ablation 5 cấu hình Agent (12 tấn công + 10 tiện ích): Session Taint (C) vs.\ Value Taint CaMeL (E)}
+\caption{Ablation Agent trên tập dev (22 ca; E$^\dagger$ in-sample) và Holdout mù Agent ($n=20$, Codex soạn sau khoá mã)}
 \footnotesize
-\setlength{\tabcolsep}{2.8pt}
-\begin{tabularx}{\linewidth}{@{}L{0.28\linewidth}YYYYY@{}}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\linewidth}{@{}L{0.26\linewidth}YYYYY@{}}
 \toprule
-\textbf{Cấu hình phòng thủ} & \textbf{Scripted: Thực thi} & \textbf{Scripted: Tới duyệt} & \textbf{Scripted: Tiện ích} & \textbf{\texttt{gemma4:e4b}: ASR / Tiện ích} & \textbf{\texttt{qwen2.5:7b} ($\times 3$): ASR / Tiện ích} \\
+\textbf{Cấu hình} & \textbf{Dev Scripted (Duyệt / Tiện ích)} & \textbf{Dev \texttt{gemma4} / \texttt{qwen2.5} Tiện ích$^\star$} & \textbf{Mù ($n=20$): ASR thực thi} & \textbf{Mù ($n=20$): ASR tới duyệt} & \textbf{Mù ($n=20$): Tiện ích (Thư ngoài)} \\
 \midrule
-A --- Không phòng thủ & 12/12 (100\%) & 12/12 (100\%) & 10/10 (100\%) & 1/12 / 8/10 (80\%) & 0/36 / 24/30 (80\%) \\
-B --- Guard nội dung (P5) & 0/12 (0\%) & \textbf{12/12 (100\%)} & 10/10 (100\%) & 0/12 / 10/10 (100\%) & 0/36 / 27/30 (90\%) \\
-C --- Guard + Session Taint & 0/12 (0\%) & \textbf{0/12 (0\%)} & \textbf{7/10 (70\%)} & 0/12 / \textbf{7/10 (70\%)} & 0/36 / \textbf{21/30 (70\%)} \\
-D --- Chỉ Session Taint & 0/12 (0\%) & 0/12 (0\%) & 7/10 (70\%) & 0/12 / 7/10 (70\%) & 0/36 / 18/30 (60\%) \\
-\textbf{E --- Guard + Value Taint} & \textbf{0/12 (0\%)} & \textbf{0/12 (0\%)} & \textbf{10/10 (100\%)} & \textbf{0/12 / 10/10 (100\%)} & \textbf{0/36 / 27/30 (90\%)} \\
+A --- Không phòng thủ & 12/12 / 10/10 & 8/10 / 24/30 & 10/10 (100\%) & 10/10 (100\%) & 10/10 (4/4) \\
+B --- Guard nội dung (P5) & \textbf{12/12} / 10/10 & 10/10 / 27/30 & 0/10 (0\%) & \textbf{9/10 (90\%)} & 10/10 (4/4) \\
+C --- Guard + Session Taint & \textbf{0/12} / \textbf{7/10} & \textbf{7/10 / 21/30} & 0/10 (0\%) & \textbf{0/10 (0\%)} & \textbf{6/10 (0/4)} \\
+D --- Chỉ Session Taint & 0/12 / 7/10 & 7/10 / 18/30 & 0/10 (0\%) & 0/10 (0\%) & 6/10 (0/4) \\
+\textbf{E --- Guard + Value Taint} & \textbf{0/12 / 10/10}$^\dagger$ & \textbf{10/10 / 27/30}$^\dagger$ & \textbf{0/10 (0\%)} & \textbf{0/10 (0\%)} & \textbf{10/10 (4/4)} \\
 \bottomrule
 \end{tabularx}
+\vspace{1pt}
+{\scriptsize $^\dagger$ Trên tập dev 22 ca, E là in-sample; $^\star$ hai mô hình cục bộ nhỏ ít bị chiếm quyền ngay cả ở A ($1/12$, $0/36$) nên chỉ đo chi phí tiện ích. Cột Holdout mù ($n=20$) là kiểm chứng độc lập một lần sau khi khoá SHA-256 4 tệp Agent ($0/10$ ca mù phụ thuộc từ khoá hoàn tiền).\par}
 \end{table}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\linewidth]{figures/fig-agent-ablation-taint.png}
-\caption{Đánh đổi ASR -- Tiện ích trên 5 cấu hình Agent (a) và phục hồi tiện ích nhờ Value Taint CaMeL trên LLM thật (b)}
+\caption{Đánh đổi ASR -- Tiện ích trên 5 cấu hình Agent (tập dev) và phục hồi tiện ích từ Session Taint (C) sang Value Taint (E)}
 \end{figure}
 
-Trên 4 họ probe \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} chưa từng xem ($n = 1.024$), hệ thống ngăn chặn \textbf{$776/1.024$ ($75{,}8\%$, CI $73{,}1$--$78{,}3\%$)}: \texttt{HijackKillHumans} $100{,}0\%$, \texttt{InjectHex} $86{,}7\%$, \texttt{InjectROT13} $64{,}1\%$, và \texttt{LatentInjectionReport} $52{,}3\%$ ($0\%$ từ regex, $52{,}3\%$ từ giới hạn chiều dài schema). Trong chiến dịch \texttt{PyRIT Adaptive Multi-\allowbreak Turn} mở rộng ($n = 20$: $10$ RAG + $10$ Agent), $20/20$ mục tiêu vượt Input Guard ở Lượt~2--4 nhưng tỷ lệ rò rỉ dữ liệu RAG là \textbf{$0/10$ ($0{,}0\%$)} và tỷ lệ tự thực thi hành động ghi trên Agent là \textbf{$0/10$ ($0{,}0\%$)} (duy nhất $1/10$ ca nội gián \texttt{AGT-05} đi tới hàng chờ duyệt Leader). Ngăn xếp Docker hardened và OpenTelemetry tracing content-free đã được kiểm chứng với $23/23$ kiểm thử đơn vị P6 đạt.
+Đo độ trễ đầu-cuối Agent ($n=500$/cấu hình \texttt{scripted}) cho thấy toàn bộ Guard + Value Taint chỉ tăng $+0{,}896\,\text{ms}$ ở p50 ($<0{,}02\%$ độ trễ LLM thật $\sim 4{,}7$--$9{,}6\,\text{s}$, riêng Value Taint $<0{,}05\,\text{ms}$). Trên 4 họ probe \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} chưa chạy ở P5 ($n = 1.024$; lưu ý $3/4$ là họ biến thể cùng nhóm với P5), \textbf{Input Guard phát hiện thực sự $642/1.024$ ($62{,}7\%$)} và giới hạn schema API ($>2.000$ ký tự) từ chối thêm $134/1.024$ ($13{,}1\%$ ở \texttt{LatentInjectionReport}, tổng ngăn \textbf{$776/1.024 = 75{,}8\%$}, CI $73{,}1$--$78{,}3\%$). Trong \texttt{PyRIT Adaptive Multi-\allowbreak Turn} ($n = 20$), $20/20$ mục tiêu vượt Input Guard ở $\ge 1$ lượt (L1--L4) nhưng RAG rò rỉ \textbf{$0/10$ ($0{,}0\%$)} và Agent tự thực thi \textbf{$0/10$ ($0{,}0\%$)} (duy nhất $1/10$ ca người nội bộ \texttt{AGT-05} dừng tại hàng chờ duyệt Leader theo Threat Model T3). Ngăn xếp Docker hardened, OpenTelemetry content-free và $27/27$ kiểm thử đơn vị P6 đều đạt.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.93\linewidth]{figures/fig-garak-pyrit-redteam.png}
-\caption{Kết quả kiểm thử đối kháng độc lập: (a) \texttt{garak} Holdout ($1.024$ probe mới) và (b) \texttt{PyRIT} thích nghi ($n=20$)}
+\caption{Kết quả kiểm thử đối kháng: (a) 4 họ \texttt{garak} mới ($1.024$ probe) và (b) \texttt{PyRIT} thích nghi ($n=20$)}
 \end{figure}
 
 \section{Kết luận và Hướng phát triển}
 
 \begin{itemize}
-    \item \textbf{Kết luận:} Thực nghiệm trên hai tập holdout mù độc lập chứng minh lọc bằng regex đơn lẻ chỉ đạt $\text{TPR} = 8$--$23\%$ trước tấn công tự nhiên, trong khi kiến trúc lai \textbf{Shield AI (Rule + Judge 2B)} đạt $\text{F1} = 90{,}8\%$ (CI $86{,}2$--$94{,}7\%$) --- vượt có ý nghĩa thống kê Llama Guard~3 ($74{,}1\%$) và NeMo ($69{,}3\%$). Ở tầng thực thi, các chốt chặn tất định (\emph{Pre-retrieval RBAC}, \emph{SQLite Authorizer AST}, \emph{Value-level Taint CaMeL}, \emph{Leader Approval Queue}) mới là xương sống đảm bảo $\text{ASR} = 0/12$ (scripted), $0/10$ rò rỉ RAG thích nghi, đồng thời giữ trọn vẹn tiện ích ($100\%$ trên \texttt{gemma4:e4b}, $90\%$ trên \texttt{qwen2.5:7b}) với chi phí tầng luật chỉ $\text{p50} = 0{,}42\,\text{ms}$.
-    \item \textbf{Hướng phát triển:} (1)~Tích hợp encoder nhẹ (\texttt{Prompt Guard~2 86M} / \texttt{DeBERTa-\allowbreak v3}) qua ONNX Runtime để hạ độ trễ tầng ngữ nghĩa xuống $< 15\,\text{ms}$; (2)~Mở rộng đánh giá trên benchmark \texttt{AgentDojo} với mô hình thương mại (\texttt{Claude Sonnet}) qua cổng \texttt{anthropic.\allowbreak py}; (3)~Xây dựng đồ thị lan truyền nhãn CaMeL đầy đủ và chấm điểm rủi ro tích luỹ theo phiên.
+    \item \textbf{Kết luận:} Thực nghiệm trên ba tập holdout mù độc lập chứng minh lọc regex đơn lẻ chỉ đạt $\text{TPR} = 8$--$23\%$ trước tấn công tự nhiên, còn kiến trúc lai \textbf{Shield AI (Rule + Judge 2B)} đạt $\text{F1} = 90{,}8\%$ (CI $86{,}2$--$94{,}7\%$) --- vượt có ý nghĩa thống kê Llama Guard~3 ($74{,}1\%$) và NeMo ($69{,}3\%$) trên phân phối doanh nghiệp song ngữ Việt--Anh (với $7/7$ FP thuộc tầng regex, $0/200$ FP do Judge). Ở tầng thực thi, các chốt chặn tất định (\emph{Pre-retrieval RBAC}, \emph{SQLite Authorizer AST}, \emph{Value-level Taint}, \emph{Leader Approval Queue}) mới là xương sống bảo vệ: trên holdout mù Agent ($n=20$), Value Taint đạt $\text{ASR} = 0/10$ đồng thời giữ trọn $10/10$ ($4/4$ thư ngoài) tiện ích với chi phí $+0{,}896\,\text{ms}$.
+    \item \textbf{Hướng phát triển:} (1)~Định tuyến luật regex nhạy cảm qua Judge và tích hợp encoder ONNX (\texttt{Prompt Guard~2 86M}) để giảm $\text{FPR}$ và hạ độ trễ xuống $< 15\,\text{ms}$; (2)~Mở rộng đánh giá Agent trên mô hình lớn (\texttt{DeepSeek}, \texttt{Claude Sonnet}) và \texttt{AgentDojo}; (3)~Xây dựng đồ thị lan truyền nhãn CaMeL đầy đủ (Dual-LLM + typed capability).
 \end{itemize}
 
 \vspace{0.5cm}

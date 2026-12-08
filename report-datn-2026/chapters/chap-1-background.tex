@@ -60,12 +60,7 @@ PoisonedRAG~\cite{zou2024poisonedrag} tấn công đầu độc kho tri thức c
 InjecAgent~\cite{zhan2024injecagent} xây bộ chuẩn đánh giá injection gián tiếp cho
 LLM agent tích hợp công cụ. Ở khía cạnh công cụ dò quét đối kháng tự động, \texttt{NVIDIA garak}~\cite{derczynski2024garak} cung cấp hàng nghìn probe chuẩn hoá cho direct/latent prompt injection, DAN jailbreak và mã hoá Base64/ROT13, trong khi \texttt{Microsoft PyRIT}~\cite{microsoft_pyrit} cung cấp kiến trúc Converter biến đổi payload và chiến lược tấn công thích nghi nhiều lượt (multi-turn crescendo). Trong đồ án tốt nghiệp này, nhóm vừa đánh giá trên tập 425 mẫu nội bộ, vừa \textbf{chạy trực tiếp} công cụ \texttt{garak v0.\allowbreak 17.\allowbreak 1} và bộ \texttt{PyRIT} Converter/Adaptive Multi-Turn qua giao thức HTTP REST vào các endpoint của hệ thống, đồng thời kiểm chứng độc lập trên bộ benchmark công khai \texttt{deepset/\allowbreak prompt-\allowbreak injections}.
 
-\textbf{Phòng thủ.} Llama Guard~\cite{inan2023llamaguard} dùng một LLM tinh chỉnh
-làm bộ bảo vệ đầu vào/đầu ra; NeMo Guardrails~\cite{rebedea2023nemo} cung cấp
-guardrail lập trình được cho ứng dụng hội thoại. Tuy nhiên, Hackett và cộng
-sự~\cite{hackett2025bypass} cho thấy nhiều hệ phòng thủ mạnh vẫn có thể bị vượt
-qua tới $100\%$ bằng biến thể né tránh --- nhấn mạnh rằng không lớp guard đơn lẻ
-nào là đủ, và phòng thủ theo chiều sâu là cần thiết.
+\textbf{Phòng thủ.} Các nghiên cứu và sản phẩm phòng thủ hiện hành chia thành hai trường phái chính. \emph{Nhóm phát hiện xác suất theo nội dung} gồm Meta Llama Guard~\cite{inan2023llamaguard} (LLM 1B/8B tinh chỉnh làm bộ phân loại đầu vào/đầu ra), NVIDIA NeMo Guardrails~\cite{rebedea2023nemo} (rail lập trình kết hợp LLM \texttt{self\_\allowbreak check}), và Lakera Guard~\cite{lakera_guard} (dịch vụ API thương mại hai tầng phát hiện prompt injection/PII). Tuy nhiên, Hackett và cộng sự~\cite{hackett2025bypass} chứng minh nhiều hệ phân loại nội dung vẫn có thể bị vượt qua tới $100\%$ bằng biến thể né tránh. \emph{Nhóm phòng thủ cấu trúc tách biệt chỉ dẫn--dữ liệu} gồm Spotlighting~\cite{hines2024spotlighting} (đánh dấu/mã hoá khối dữ liệu không tin cậy ở mức prompt), StruQ~\cite{chen2025struq} (huấn luyện tinh chỉnh mô hình hiểu cấu trúc phân tách đặc biệt giữa chỉ dẫn và dữ liệu), và CaMeL~\cite{debenedetti2025camel} (kiến trúc Dual-LLM kèm đồ thị năng lực và kiểm soát luồng dữ liệu tất định cho tác tử công cụ).
 
 \textbf{Chuẩn hoá và đánh giá.} OWASP Top 10 for LLM
 Applications~\cite{owasp_llm_top10} và OWASP LLMSVS~\cite{owasp_llmsvs} cung cấp
@@ -75,23 +70,25 @@ thức hoá và chuẩn hoá việc đánh giá tấn công/phòng thủ prompt 
 dùng các khung này để định vị phạm vi kiểm soát và ánh xạ guard với loại rủi ro
 (LLM01/02/04).
 
-Bảng~\ref{tab:related-compare} định vị đề tài so với một số giải pháp guardrail
-tiêu biểu. Điểm khác biệt của đề tài không nằm ở độ mạnh của một bộ phân loại đơn
-lẻ, mà ở việc kết hợp \emph{nhiều lớp tất định} với \emph{kiểm soát truy cập
-RBAC} trước truy hồi --- một hướng ít được nhấn mạnh trong các công cụ guardrail
-tổng quát.
+Bảng~\ref{tab:related-compare} định vị \textbf{Shield AI} so với sáu giải pháp học thuật và công nghiệp tiêu biểu theo năm tiêu chí kỹ thuật cốt lõi. Điểm khác biệt của đề tài là kết hợp \emph{phòng thủ nội dung lai} (luật + pre-decoder + Semantic Judge 2B cục bộ) với \emph{chốt chặn cấu trúc tất định ở mức gateway} (Pre-retrieval RBAC, SQLite \texttt{EXPLAIN}+Authorizer AST, Value-level Taint rút gọn theo hướng CaMeL và hàng chờ phê duyệt cấp Leader) mà \textbf{không cần tinh chỉnh lại trọng số LLM lõi} và vẫn vận hành hoàn toàn trên hạ tầng nội bộ.
 
 \begin{table}[!htbp]
 \centering
-\caption{Định vị đề tài so với các giải pháp guardrail chuẩn}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\caption{Định vị Shield AI so với các giải pháp nghiên cứu và công nghiệp liên quan}
 \label{tab:related-compare}
-\begin{tabularx}{\linewidth}{@{}L{0.22\linewidth}L{0.22\linewidth}YYY@{}}
+\begin{tabularx}{\linewidth}{@{}L{0.15\linewidth}L{0.14\linewidth}L{0.14\linewidth}L{0.17\linewidth}L{0.15\linewidth}X@{}}
 \toprule
-\textbf{Giải pháp} & \textbf{Cơ chế chính} & \textbf{Pre-retrieval RBAC \& SQL AST} & \textbf{Giải mã Base64/\allowbreak ROT13} & \textbf{Độ trễ p50 (Lưu lượng hỗn hợp)} \\
+\textbf{Giải pháp} & \textbf{Bản chất} & \textbf{Cần LLM lớn / Fine-tune?} & \textbf{Chặn gián tiếp / chiếm công cụ} & \textbf{Pre-retrieval ACL \& SQL AST} & \textbf{Độ trễ tiêu biểu} \\
 \midrule
-Llama Guard~3~\cite{inan2023llamaguard} & LLM phân loại 1B/8B & Không & Không (phụ thuộc LLM) & $\sim 36{,}7$--$58{,}1\,\text{ms}$ \\
-NeMo Guardrails~\cite{rebedea2023nemo} & Rail lập trình + LLM \texttt{self\_\allowbreak check} & Không (mặc định) & Không (mặc định) & $\sim 97{,}7$--$98{,}2\,\text{ms}$ \\
-Đề tài (\textbf{Shield AI}) & \textbf{Luật + Pre-decoder + Judge 2B} & \textbf{Có (ACL + SQLite Authorizer)} & \textbf{Có (Tất định)} & $\mathbf{0{,}42\,\text{ms}}$ (Rule) / $\mathbf{0{,}73\,\text{ms}}$ (Lai) \\
+CaMeL~\cite{debenedetti2025camel} & Tất định (luồng dữ liệu) & Cần Dual-LLM lập kế hoạch & Có (tách luồng điều khiển--dữ liệu) & Không tích hợp sẵn SQL AST/RAG & Tăng theo số lượt gọi Dual-LLM \\
+Spotlighting~\cite{hines2024spotlighting} & Xác suất (đánh dấu prompt) & Không (chỉ biến đổi prompt) & Giảm xác suất, không bảo đảm tuyệt đối & Không & Rất thấp ($< 1\,\text{ms}$) \\
+StruQ~\cite{chen2025struq} & Xác suất (huấn luyện cấu trúc) & \textbf{Có} (phải fine-tune LLM lõi) & Tốt trên miền huấn luyện & Không & $\approx 0\,\text{ms}$ sau fine-tune \\
+Llama Guard~3~\cite{inan2023llamaguard} & Xác suất (phân loại) & Có (LLM 1B/8B riêng) & Yếu với injection gián tiếp nghiệp vụ & Không & $45{,}4\,\text{ms}$ (p50, 1B đo thực) \\
+NeMo Guardrails~\cite{rebedea2023nemo} & Lai (rail + LLM \texttt{self\_check}) & Có (cần LLM kiểm tra) & Hạn chế nếu không tự viết rail công cụ & Không (mặc định) & $93{,}3\,\text{ms}$ (p50 đo thực) \\
+Lakera Guard~\cite{lakera_guard} & Xác suất (API SaaS 2 tầng) & Cloud SaaS (phụ thuộc ngoài) & Phát hiện văn bản; không quản lý tool & Không & Thấp (p99 $< 150\,\text{ms}$ + mạng) \\
+\textbf{Shield AI (Đề tài)} & \textbf{Lai (Tất định + Judge 2B cục bộ)} & \textbf{Không fine-tune LLM lõi} & \textbf{Có (Value Taint + Leader Queue)} & \textbf{Có (RBAC + SQLite Authorizer)} & \textbf{$0{,}19\,\text{ms}$ (Rule); $+0{,}9\,\text{ms}$ Agent Taint; $114{,}8\,\text{ms}$ Judge} \\
 \bottomrule
 \end{tabularx}
 \end{table}
