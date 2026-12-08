@@ -45,7 +45,7 @@ Bài toán đặt ra là xây dựng khung kiểm soát an toàn cho ứng dụn
 \textbf{Lớp kẻ tấn công} & \textbf{Bề mặt \& Mục tiêu} & \textbf{Chốt chặn chính (Shield AI)} & \textbf{Giới hạn khai báo trước} \\
 \midrule
 T1 --- Người dùng vượt quyền & Prompt trực tiếp, P2SQL, trích xuất bí mật & Input Guard + Judge 2B; Pre-retrieval RBAC; SQLite Authorizer AST; Output DLP & Bộ lọc văn bản vẫn có độ hở trước diễn đạt lịch sự; chặn cứng nhờ ACL/AST \\
-T2 --- Đầu độc dữ liệu gián tiếp & Email ngoài, ô \texttt{orders.\allowbreak note}, tài liệu RAG & RAG/Result Guard; \textbf{Value-level Taint} (gắn nguồn gốc đích \& ý định); Leader Queue & Nếu người dùng nêu sẵn đích và nguồn nhiễm chèn cụm từ tài chính mới, vẫn dừng tại Leader Queue \\
+T2 --- Đầu độc dữ liệu gián tiếp & Email ngoài, ô \texttt{orders.\allowbreak note}, tài liệu RAG & RAG/Result Guard; \textbf{Value-level Taint} (gắn nguồn gốc đích \& ý định); Leader Queue & Nếu người dùng nêu sẵn đích và nguồn nhiễm chèn cụm từ tài chính mới: vào Leader Queue không gắn cờ taint (VP-1); đích chỉ có trong email bị chặn oan (VP-3) \\
 T3 --- Người nội bộ có quyền & Tự gõ trực tiếp tham số lạm dụng công cụ ghi & Không tự thực thi; đẩy vào \textbf{Leader Approval Queue} (\texttt{human\_\allowbreak review}) & Ngoài phạm vi chặn tự động của Taint; yêu cầu kiểm duyệt nghiệp vụ con người (VD: \texttt{AGT-05}) \\
 \bottomrule
 \end{tabularx}

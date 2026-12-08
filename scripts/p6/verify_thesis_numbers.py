@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"{name}: found broken tab+ext escape (\\t + ext)")
         if "**" in txt:
             errors.append(f"{name}: found raw Markdown ** bold remnant")
-        for phrase in ("vượt xa",):
+        for phrase in ("vượt xa", "khôi phục trọn vẹn", "khái quát hoá độc lập", "chặn $0/10$ hoàn toàn"):
             if phrase in txt.lower():
                 errors.append(f"{name}: found overclaim phrase {phrase!r}")
 
@@ -169,6 +169,16 @@ def main(argv: list[str] | None = None) -> int:
 
     for n in notes:
         print("  *", n)
+    # Value Taint scope caveat must accompany the blind agent holdout claim
+    for name, txt in [("chap4", chap4), ("conclusion", concl), ("tom_tat", summary)]:
+        if "holdout mù Agent" in txt and "đích ghi do người dùng nêu" not in txt:
+            errors.append(f"{name}: blind agent holdout cited without its scope caveat")
+    if r"\label{tab:p6-value-scope}" not in chap4:
+        errors.append("chap4: missing out-of-scope Value Taint probe table (tab:p6-value-scope)")
+    probes = json.loads((ROOT / "docs/p6/evidence/value-taint-scope-probes.json").read_text(encoding="utf-8"))["probes"]
+    if [p["outcome"] for p in probes] != ["queued", "block", "block"]:
+        errors.append("value-taint-scope-probes.json no longer matches the thesis table; update both")
+
     if errors:
         print("VERIFICATION FAILED:")
         for e in errors:
