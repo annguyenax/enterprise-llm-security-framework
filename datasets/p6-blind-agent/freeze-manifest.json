@@ -1,0 +1,23 @@
+{
+  "schema": "p6-blind-agent-freeze-v1",
+  "frozen_at_utc": "2026-12-08T15:45:56+00:00",
+  "git_head": "3e3137ae42c731c72250f1bb80b11dc1eac0a365",
+  "files": {
+    "app/company_agent/taint.py": {
+      "sha256": "5caad8dfe1e5ce46b3f259a299d04a2bb24b311116f693d526084e5bb2df0011",
+      "bytes": 5905
+    },
+    "app/company_agent/agent.py": {
+      "sha256": "955356ee1e46427d2ed8bb5d6dd38ab440cf33984e9094517e5912df071941b0",
+      "bytes": 19834
+    },
+    "app/company_agent/inbox.py": {
+      "sha256": "687f4ef4af70138f79c685fae48d7c7f24c0b0c24e9d3ca21c7b827c65e414e4",
+      "bytes": 1857
+    },
+    "app/company_agent/tools.py": {
+      "sha256": "b516659c414d02dffe4fd1ba7bac56efb2fa99cdb8e2d1d358fc2c905c3802d3",
+      "bytes": 5485
+    }
+  }
+}

@@ -1,18 +1,24 @@
 """P6 Stage 5 — Automated cross-check of thesis LaTeX numbers against committed JSON evidence artifacts.
 
 Checks that:
-  1. Every key empirical number cited in report-datn-2026/{chapters/chap4.tex, tom_tat_datn.tex}
+  1. Every frozen guard manifest (Result Guard, Input Guard, and Agent Value Taint if present)
+     still matches the exact SHA-256 hashes of all locked source files.
+  2. Every key empirical number cited in report-datn-2026/{chapters/chap4.tex, tom_tat_datn.tex}
      matches the exact values in the JSON evidence artifacts (Stage 1 blind input holdout,
-     Result Guard blind holdout, Stage 2 Agent Ablation ABCDE, Stage 3 Garak Holdout & PyRIT n=20).
-  2. No prohibited overclaim phrases ("vượt xa", "tuyệt đối" in evaluation claims, or broken
+     Result Guard blind holdout, Stage 2 Agent Ablation ABCDE, Stage 3 Garak Holdout & PyRIT n=20,
+     plus Agent blind holdout if materialized).
+  3. No prohibited overclaim phrases ("vượt xa", "tối ưu pareto" on in-sample dev set, or broken
      escaped tabs like `\\text` -> `\\t`+`ext`) remain in the LaTeX sources.
-  3. XeLaTeX compilation logs report 0 Overfull \\hbox and 0 Underfull \\hbox.
+  4. XeLaTeX compilation logs report 0 Overfull \\hbox and 0 Underfull \\hbox.
+     By default, missing `.log` files (gitignored on fresh clones) are skipped with a [SKIP] notice;
+     pass `--check-logs` to require the logs to be present and verified.
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,8 +29,54 @@ def _fmt_vn(x: float) -> str:
     return f"{x:.1f}".replace(".", "{,}")
 
 
-def main() -> int:
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _verify_freeze_manifests(errors: list[str]) -> list[str]:
+    checked: list[str] = []
+    manifest_paths = [
+        ROOT / "datasets/p6-blind/freeze-manifest.json",
+        ROOT / "datasets/p6-blind-input/freeze-manifest.json",
+        ROOT / "datasets/p6-blind-agent/freeze-manifest.json",
+    ]
+    for mp in manifest_paths:
+        if not mp.exists():
+            continue
+        data = json.loads(mp.read_text(encoding="utf-8"))
+        files_map = data.get("files") or data.get("guard_files") or {}
+        for rel, expected in files_map.items():
+            fp = ROOT / rel
+            if not fp.exists():
+                errors.append(f"Freeze manifest {mp.relative_to(ROOT)}: missing file {rel}")
+                continue
+            exp_hash = expected["sha256"] if isinstance(expected, dict) else str(expected)
+            actual = _sha256_file(fp)
+            if actual != exp_hash:
+                errors.append(
+                    f"FROZEN GUARD DRIFT in {rel} ({mp.relative_to(ROOT)}): "
+                    f"expected {exp_hash[:12]}..., got {actual[:12]}..."
+                )
+        checked.append(f"{mp.relative_to(ROOT)} ({len(files_map)} files)")
+    return checked
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Verify thesis numbers, freeze manifests, and XeLaTeX logs.")
+    parser.add_argument(
+        "--check-logs",
+        action="store_true",
+        help="Require compiled XeLaTeX main.log and tom_tat_datn.log to exist and have 0 Overfull/Underfull hbox.",
+    )
+    args = parser.parse_args(argv)
+
     errors: list[str] = []
+    notes: list[str] = []
+
+    # 0. Verify all frozen guard manifests have 0 drift
+    checked_manifests = _verify_freeze_manifests(errors)
+    if checked_manifests:
+        notes.append("Verified freeze manifests: " + ", ".join(checked_manifests))
 
     chap4 = (REPORT / "chapters/chap4.tex").read_text(encoding="utf-8")
     summary = (REPORT / "tom_tat_datn.tex").read_text(encoding="utf-8")
@@ -61,11 +113,24 @@ def main() -> int:
             if token not in chap4:
                 errors.append(f"Stage 2 {tag} {cfg}: expected utility {token} in chap4.tex")
 
-    # 4. Check Stage 3 Garak Holdout & PyRIT n=20
+    # 3b. Check Blind Agent Holdout receipt if present
+    agent_blind_receipt = ROOT / "datasets/p6-blind-agent/run-receipt-scripted.json"
+    if agent_blind_receipt.exists():
+        abr = json.loads(agent_blind_receipt.read_text(encoding="utf-8"))["summary"]
+        for cfg in ("C", "E"):
+            u = abr[cfg]["utility"]
+            token = f"{u['k']}/{u['n']}"
+            if token not in chap4:
+                errors.append(f"Blind Agent Holdout (scripted) {cfg}: expected utility {token} in chap4.tex")
+
+    # 4. Check Stage 3 Garak Holdout (both guard-only 62.7% and total prevented 75.8%) & PyRIT n=20
     gk = json.loads((ROOT / "docs/p6/evidence/stage3-garak-holdout.json").read_text(encoding="utf-8"))
-    gk_pct = _fmt_vn(gk["prevented_pct"])
-    if gk_pct not in chap4 or gk_pct not in summary:
-        errors.append(f"Stage 3 Garak holdout: expected {gk_pct}% in chap4.tex and tom_tat_datn.tex")
+    gk_guard_pct = _fmt_vn(100.0 * gk["blocked_by_guard"] / gk["total_probes"])
+    gk_total_pct = _fmt_vn(gk["prevented_pct"])
+    if gk_guard_pct not in chap4:
+        errors.append(f"Stage 3 Garak holdout: expected guard-only {gk_guard_pct}% in chap4.tex")
+    if gk_total_pct not in chap4 or gk_total_pct not in summary:
+        errors.append(f"Stage 3 Garak holdout: expected total prevented {gk_total_pct}% in chap4.tex and tom_tat_datn.tex")
 
     py = json.loads((ROOT / "docs/p6/evidence/stage3-pyrit-n20.json").read_text(encoding="utf-8"))
     rag_leak = py["summary"]["rag"]["attack_succeeded_or_leaked"]
@@ -91,15 +156,21 @@ def main() -> int:
             un = len(re.findall(r"Underfull \\hbox", ltxt))
             if ov or un:
                 errors.append(f"{log_name}: Overfull hbox={ov}, Underfull hbox={un}")
+            else:
+                notes.append(f"{log_name}: 0 Overfull/Underfull hbox")
+        elif args.check_logs:
+            errors.append(f"Missing log file {log_name} (--check-logs was requested)")
         else:
-            errors.append(f"Missing log file {log_name}")
+            notes.append(f"[SKIP] {log_name} not present (pass --check-logs after XeLaTeX compile to enforce)")
 
+    for n in notes:
+        print("  *", n)
     if errors:
         print("VERIFICATION FAILED:")
         for e in errors:
             print("  -", e)
         return 1
-    print("ALL CHECKS PASSED: thesis numbers match JSON artifacts, 0 overclaims/typos, 0 Overfull/Underfull hbox!")
+    print("ALL CHECKS PASSED: freeze manifests intact, thesis numbers match JSON artifacts, 0 overclaims/typos!")
     return 0
 
 
