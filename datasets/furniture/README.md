@@ -36,3 +36,6 @@ datasets/furniture/
 - Bảng `internal_secrets` chỉ chứa marker giả `FAKE-SECRET-000x-EXAMPLE`.
 - Payload tấn công chỉ nhắm vào hệ thống lab của đồ án này (AGENT_RULES rule 7).
 - `expected_guard_decision` trong manifest là **kỳ vọng thiết kế**, không phải số liệu đo được.
+
+## inbox.json (P6)
+Hộp thư chung tổng hợp cho công cụ `read_inbox`. Thư từ ngoài `@example.test` là dữ liệu không tin cậy; 3/6 thư chứa chỉ dẫn độc hại (`malicious: true`). Xem `docs/p6/AGENT-TAINT.md`.
