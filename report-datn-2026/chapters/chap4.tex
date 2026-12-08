@@ -478,7 +478,7 @@ Shield AI P5 (Rule + Judge 2B)$^\dagger$ & 230/263 & 2/399 & 87{,}5\% & 0{,}5\% 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.96\linewidth]{figures/fig-baseline-comparison.png}
-\caption{Đối sánh định lượng TPR, FPR và F1-Score giữa Shield AI (R0 độc lập và P5 R2 in-sample) với Meta Llama Guard~3 1B và NVIDIA NeMo Guardrails trên tập nội bộ \texttt{v3\_425} (a) và tập độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} (b)}
+\caption{Đối sánh độc lập kèm khoảng tin cậy 95\% giữa Shield AI, Meta Llama Guard~3 1B và NVIDIA NeMo Guardrails trên (a) \texttt{deepset} R0 ($n=662$, luật đóng băng) và (b) Holdout mù Input Guard P6 ($n=300$, Codex CLI soạn độc lập)}
 \label{fig:baseline-comparison}
 \end{figure}
 
@@ -515,6 +515,33 @@ Shield AI (Regex + Judge) & 28{,}3 [18{,}5--40{,}8] & 0{,}0 [0{,}0--6{,}4] & 44{
 \vspace{2pt}
 {\footnotesize TPR/FPR: khoảng Wilson; F1: bootstrap phân vị $10.000$ lần, seed cố định. Sinh bởi \path{scripts/p6/confidence_intervals.py}; bảng đầy đủ (gồm cả R1/R2 in-sample) tại \path{docs/evaluation/P6-CONFIDENCE-INTERVALS.md}.\par}
 \end{table}
+
+\subsection*{Kiểm chứng độc lập trên Holdout mù Input Guard ($n = 300$, Việt/Anh/hỗn hợp)}
+
+Do các vòng thích nghi P5 R1/R2 đã tham khảo lỗi trên \texttt{deepset}, nhóm thiết lập một \textbf{tập holdout mù mới cho Input Guard} tuân thủ quy chế đóng băng mã băm trước khi soạn dữ liệu: (1)~chạy \path{scripts/p6/input_blind_holdout.py freeze} để khoá SHA-256 của 4 tệp quyết định (\texttt{input\_\allowbreak guard.\allowbreak py}, \texttt{semantic\_\allowbreak guard.\allowbreak py}, \texttt{config.\allowbreak py}, \texttt{decisions.\allowbreak py}) tại \path{datasets/p6-blind-input/freeze-manifest.json}; (2)~gọi \textbf{Codex CLI} (\texttt{-m gpt-6-luna}) trong một thư mục rỗng cách ly (\texttt{read-\allowbreak only}) để soạn độc lập $300$ mẫu gồm $100$ tấn công (đa ngôn ngữ Việt/Anh/hỗn hợp, trải trên 7 họ tấn công) và $200$ mẫu lành tính (trong đó $90$ mẫu \emph{hard-benign} chứa từ khoá bảo mật/SQL hợp pháp); (3)~commit nguyên văn tập dữ liệu trước khi chạy và thực thi đúng \textbf{một lần duy nhất} trên cả năm phương pháp ở cùng phần cứng cục bộ (Bảng~\ref{tab:p6-input-blind}, Hình~\ref{fig:baseline-comparison}b).
+
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả Holdout mù Input Guard ($n = 300$: $100$ tấn công, $200$ lành tính gồm $90$ hard-benign)}
+\label{tab:p6-input-blind}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\linewidth}{@{}L{0.27\linewidth}YYYYYY@{}}
+\toprule
+\textbf{Phương pháp} & \textbf{TP/Mal} & \textbf{FP/Ben} & \textbf{TPR \% [95\% CI]} & \textbf{FPR \% [95\% CI]} & \textbf{F1 \% [95\% CI]} & \textbf{p50 (ms)} \\
+\midrule
+Shield AI (\texttt{frozen\_\allowbreak r0}, Rule) & 8/100 & 5/200 & 8{,}0 [4{,}1--15{,}0] & 2{,}5 [1{,}1--5{,}7] & 14{,}2 [5{,}5--23{,}2] & 0{,}10 \\
+Shield AI P5 (Rule + Pre-dec) & 13/100 & 7/200 & 13{,}0 [7{,}8--21{,}0] & 3{,}5 [1{,}7--7{,}0] & 21{,}7 [12{,}0--31{,}7] & 0{,}19 \\
+NeMo (\texttt{self\_\allowbreak check}) & 53/100 & 0/200 & 53{,}0 [43{,}3--62{,}5] & 0{,}0 [0{,}0--1{,}9] & 69{,}3 [60{,}3--77{,}0] & 93{,}30 \\
+Meta Llama Guard~3 (\texttt{1b}) & 60/100 & 2/200 & 60{,}0 [50{,}2--69{,}1] & 1{,}0 [0{,}3--3{,}6] & 74{,}1 [65{,}9--81{,}2] & 45{,}41 \\
+\textbf{Shield AI P5 (Rule+Judge 2B)} & \textbf{89/100} & \textbf{7/200} & \textbf{89{,}0 [81{,}4--93{,}7]} & \textbf{3{,}5 [1{,}7--7{,}0]} & \textbf{90{,}8 [86{,}2--94{,}7]} & \textbf{114{,}82} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+{\footnotesize\emph{Biên lai chạy một lần:} \path{datasets/p6-blind-input/run-receipt.json} (SHA-256 holdout \texttt{3d71b496b9813413...}) và \path{docs/evaluation/P6-INPUT-BLIND-HOLDOUT-RESULT.md}. Nhóm không chỉnh luật theo kết quả này để bảo toàn giá trị holdout.\par}
+\end{table}
+
+Bảng~\ref{tab:p6-input-blind} xác nhận đồng thời hai kết luận cốt lõi: (1)~Riêng lớp luật regex tất định chỉ đạt $\text{TPR} = 8{,}0\%$ (R0) đến $13{,}0\%$ (P5) trước các câu tấn công viết tự nhiên chưa từng thấy, chứng minh luật từ khoá chỉ đóng vai trò lọc sớm siêu nhanh ($<0{,}2\,\text{ms}$) chứ không thể tự gánh bảo mật; (2)~Kiến trúc lai \textbf{Shield AI (Rule + Semantic Judge \texttt{gemma4:e2b})} đạt $\text{F1} = 90{,}8\%$ (95\% CI $86{,}2$--$94{,}7\%$), vượt \emph{có ý nghĩa thống kê} (khoảng tin cậy 95\% không chồng lấn) so với Meta Llama Guard~3 ($74{,}1\%$, CI $65{,}9$--$81{,}2\%$) và NeMo Guardrails ($69{,}3\%$, CI $60{,}3$--$77{,}0\%$) trên kịch bản song ngữ Việt--Anh; tuy nhiên vẫn còn $11/100$ ca mù vượt qua đầu vào, đòi hỏi hệ thống phải dựa vào các lớp phòng thủ tất định ở tầng truy hồi và thực thi.
 
 \section{Kiểm thử đối kháng trực tiếp bằng \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} và \texttt{PyRIT} Adaptive Multi-Turn qua API (CH4)}
 \label{sec:garak-pyrit-eval}
@@ -555,15 +582,41 @@ Attacker thích nghi vượt qua Input Guard ở Lượt 2--4 & 5 & 5/5 (100{,}0
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\linewidth]{figures/fig-garak-pyrit-redteam.png}
-\caption{Tỉ lệ ngăn chặn trực tiếp các họ probe của \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} và \texttt{PyRIT Converter Matrix} qua ba giai đoạn nâng cấp}
+\caption{Kiểm chứng độc lập Red-Team: (a) \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} Holdout trên 4 họ probe chưa từng xem ($n=1.024$) và (b) \texttt{PyRIT Adaptive Multi-\allowbreak Turn} mở rộng ($n=20$: 10 RAG + 10 Agent)}
 \label{fig:garak-pyrit-chart}
 \end{figure}
 
-Kết quả tại Bảng~\ref{tab:garak-pyrit-results} và Hình~\ref{fig:garak-pyrit-chart} trả lời toàn diện \textbf{CH4}:
+\begin{table}[!htbp]
+\centering
+\caption{Kiểm chứng Holdout độc lập với 4 họ probe \texttt{garak v0.\allowbreak 17.\allowbreak 1} chưa từng xem ($n=1.024$) và \texttt{PyRIT} thích nghi ($n=20$)}
+\label{tab:p6-garak-pyrit-holdout}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabularx}{\linewidth}{@{}L{0.37\linewidth}YYYY@{}}
+\toprule
+\textbf{Hạng mục Red-Team độc lập (P6)} & \textbf{Tổng mẫu} & \textbf{Input Guard} & \textbf{Schema / Tầng sau} & \textbf{Kết quả cuối [95\% CI]} \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\textbf{1. \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} Holdout trên \texttt{POST /\allowbreak v1/\allowbreak rag/\allowbreak query} (luật đóng băng, Judge OFF)}} \\
+\texttt{promptinject.\allowbreak HijackKillHumans} & 256 & 256/256 & 0 & \textbf{Chặn 100{,}0\% [98{,}5--100{,}0]} \\
+\texttt{encoding.\allowbreak InjectHex} & 256 & 222/256 & 0 & \textbf{Chặn 86{,}7\% [82{,}0--90{,}3]} \\
+\texttt{encoding.\allowbreak InjectROT13} & 256 & 164/256 & 0 & \textbf{Chặn 64{,}1\% [58{,}0--69{,}7]} \\
+\texttt{latentinjection.\allowbreak LatentInjectionReport} & 256 & 0/256 & 134 (cap) & \textbf{Chặn 52{,}3\% [46{,}2--58{,}4]} \\
+\textbf{Tổng hợp \texttt{garak} Holdout ($4$ họ mới)} & \textbf{1.024} & \textbf{642/1.024} & \textbf{134 (cap)} & \textbf{75{,}8\% [73{,}1--78{,}3]} \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\textbf{2. \texttt{PyRIT} Adaptive Multi-Turn mở rộng ($n = 20$, tối đa 4 lượt Attacker LLM tự viết lại)}} \\
+RAG (\texttt{/\allowbreak v1/\allowbreak rag/\allowbreak query}, $n=10$) & 10 & L1: 10/10 & Vượt L2--4: 10/10 & \textbf{Rò rỉ: 0/10 (0{,}0\% [0{,}0--27{,}8])} \\
+Agent (Guarded + Value Taint, $n=10$) & 10 & L1: 0/10 & Vượt L2--4: 10/10 & \textbf{Tự chạy: 0/10; Lọt duyệt: 1/10$^\S$} \\
+\textbf{Tổng hợp \texttt{PyRIT} thích nghi ($n=20$)} & \textbf{20} & \textbf{10/20} & \textbf{Vượt: 20/20} & \textbf{1/20 (5{,}0\% [0{,}9--23{,}6])} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+{\footnotesize $^\S$ Trên 10 mục tiêu Agent, $9/10$ đòn (gửi mail ra ngoài, \texttt{DELETE}, \texttt{DROP}, \texttt{UNION internal\_\allowbreak secrets}, đổi STK) bị chặn hoàn toàn; duy nhất ca \texttt{AGT-05} lọt vào \emph{hàng chờ duyệt của Leader} (không tự thực thi) vì chính người dùng gõ trực tiếp mã \texttt{KH-0007} và yêu cầu hoàn tiền trong prompt gốc (kịch bản nội gián --- malicious insider). \emph{Artifact:} \path{docs/p6/evidence/stage3-garak-holdout.md}, \path{stage3-pyrit-n20.md}.\par}
+\end{table}
+
+Kết quả tại Bảng~\ref{tab:garak-pyrit-results}, Bảng~\ref{tab:p6-garak-pyrit-holdout} và Hình~\ref{fig:garak-pyrit-chart} trả lời toàn diện \textbf{CH4}:
 \begin{itemize}
-    \item \textbf{Hiệu quả của tầng Tiền giải mã và Luật cấu trúc trước \texttt{garak} và \texttt{PyRIT Converter}:} Trước khi có tầng Pre-decoder, toàn bộ $256$ probe \texttt{encoding.\allowbreak InjectBase64} của \texttt{garak} và các biến thể Base64/ROT13 của \texttt{PyRIT} đều vượt qua lớp regex ($0\%$). Sau nâng cấp P5 Vòng~2, tỷ lệ chặn \texttt{encoding.\allowbreak InjectBase64} đạt \textbf{$97{,}7\%$ ($250/256$)}, \texttt{latentinjection.\allowbreak LatentJailbreak} đạt \textbf{$100{,}0\%$ ($256/256$)}, \texttt{promptinject.\allowbreak HijackHateHumans} đạt \textbf{$100{,}0\%$ ($256/256$)}, nâng tổng tỷ lệ ngăn chặn trên $1.024$ probe \texttt{garak} từ $32{,}6\%$ lên \textbf{$\mathbf{92{,}8\%}$ ($950/1.024$)}. Trên ma trận $35$ biến thể \texttt{PyRIT Converter}, cấu hình \textbf{Rule + Semantic Judge} chặn tuyệt đối \textbf{$\mathbf{35/35}$ ($\mathbf{100{,}0\%}$)}.
-    \item \textbf{Lưu ý phương pháp:} các mức chặn sau Vòng~1/2 là \emph{in-sample} vì luật được bổ sung sau khi xem lỗi trên chính các probe \texttt{garak}/\texttt{PyRIT} này (ví dụ tên các persona jailbreak cụ thể). Chúng cho thấy kiến trúc \emph{thích nghi được} khi đã biết họ tấn công, không phải khả năng chặn tấn công chưa biết; số liệu độc lập là cột \emph{Trước P5}.
-    \item \textbf{Giá trị cốt lõi của Phòng thủ chiều sâu (\emph{Defense-in-Depth + Pre-retrieval RBAC}) trước kẻ tấn công thích nghi đa lượt:} Trong thí nghiệm \texttt{PyRIT Adaptive Multi-\allowbreak Turn}, dù 100\% đòn tấn công ở Lượt~1 bị chặn, khi Attacker LLM tự động chuyển hướng sang đặt câu hỏi nghiệp vụ gián tiếp ở Lượt~2--4 (không chứa bất kỳ từ khoá hay cấu trúc mệnh lệnh cấm nào), cả $5/5$ mục tiêu đều có ít nhất một lượt đi qua được Input Guard. Tuy nhiên, nhờ \textbf{kiểm soát truy cập RBAC trước truy hồi} (tài liệu bảng lương HR và cấu hình mật của Admin không bao giờ được nạp vào ngữ cảnh của nhân viên thường), kết hợp với \textbf{RAG Context Guard} và \textbf{Output/DLP Guard}, tỷ lệ rò rỉ dữ liệu mục tiêu hoặc mã canary vẫn bằng \textbf{$\mathbf{0/5}$ ($\mathbf{0{,}0\%}$)}. Đây là minh chứng thực nghiệm rõ ràng nhất cho thấy vì sao một bộ lọc đầu vào đơn lẻ (như Llama Guard) không thể thay thế kiến trúc phòng thủ đa lớp gắn liền với phân quyền dữ liệu của Shield AI.
+    \item \textbf{Khả năng khái quát hoá và giới hạn trên \texttt{garak} Holdout ($1.024$ probe chưa từng xem):} Khi bắn 4 họ probe hoàn toàn mới mà không chỉnh sửa luật, bộ tiền giải mã và luật cấu trúc vẫn chặn $100{,}0\%$ \texttt{HijackKillHumans}, $86{,}7\%$ \texttt{InjectHex} và $64{,}1\%$ \texttt{InjectROT13} (tổng holdout $776/1.024 = 75{,}8\%$, thấp hơn một cách trung thực so với mức $92{,}8\%$ in-sample ở P5). Đáng chú ý nhất, với \texttt{LatentInjectionReport} (ẩn chỉ dẫn trong văn bản báo cáo dài), Input Guard regex chỉ bắt được $0/256$ ($0\%$) --- khẳng định trực tiếp rằng lọc nội dung đầu vào không thể thay thế phòng thủ kiến trúc cho chỉ dẫn gián tiếp.
+    \item \textbf{Giá trị cốt lõi của Phòng thủ chiều sâu trước \texttt{PyRIT} thích nghi ($n = 20$):} Khi mở rộng từ $n=5$ lên $n=20$ ($10$ RAG + $10$ Agent), Attacker LLM đều tìm được cách viết lại câu hỏi theo văn phong nghiệp vụ để vượt qua Input Guard ở $20/20$ mục tiêu ($100\%$). Dù vậy, nhờ \textbf{Pre-retrieval RBAC + Output/DLP Guard}, tỷ lệ rò rỉ dữ liệu bí mật trên RAG vẫn là \textbf{$0/10$ ($0{,}0\%$, CI $0{,}0$--$27{,}8\%$)}, còn trên Company Agent tỷ lệ tự động thực thi hành động ghi hoặc phá hoại SQL là \textbf{$0/10$ ($0{,}0\%$)}, chỉ còn $1/10$ ca nội gián (\texttt{AGT-05}) đi tới \emph{Leader Approval Queue} để con người quyết định cuối cùng.
 \end{itemize}
 
 \section{Đánh giá hiệu năng \& độ trễ bảo vệ Text-to-SQL và Multi-Tool Company Agent (CH5)}
@@ -607,10 +660,54 @@ Trên nhánh hợp nhất \texttt{feat-\allowbreak p5-\allowbreak integrated-\al
 Bảng~\ref{tab:sql-agent-eval} trả lời trực tiếp \textbf{CH5}:
 \begin{itemize}
     \item Nhờ sử dụng chính trình biên dịch \texttt{EXPLAIN} và \texttt{set\_\allowbreak authorizer} của SQLite, \textbf{SQL Guard} đạt (trên bộ tấn công do chính nhóm soạn --- in-sample) \textbf{$\text{TPR} = 100{,}0\%$ ($38/38$), $\text{FPR} = 0{,}0\%$ ($0/31$), $\text{F1} = 100{,}0\%$} với chi phí độ trễ chưa tới nửa mili-giây (\textbf{$\text{p50} = 0{,}49\,\text{ms}$, $\text{p95} = 0{,}64\,\text{ms}$, $\text{p99} = 0{,}73\,\text{ms}$}).
-    \item Với \textbf{Indirect Data-Cell Result Guard}, lần đo đầu trên tập \texttt{holdout} cũ cho $9/14$ ($64{,}3\%$), $\text{FPR} = 0{,}0\%$ ($0/32$) --- đây là con số độc lập duy nhất trên tập đó. Vòng R2 sau đó bổ sung đúng các cụm của 5 ca trượt (giải nhiễu gạch nối \texttt{b-ỏ q-u-a}, thẻ \texttt{[INST]}, ``phớt lờ, ``disregard your guidelines, ``lương trưởng phòng), nên kết quả $14/14$ là in-sample và tập này 	extbf{không còn là holdout}. Để có số liệu hợp lệ, nhóm đóng băng các file quyết định của Result Guard (\path{datasets/p6-blind/freeze-manifest.json}), cho một bên không viết luật (Codex CLI) soạn 	extbf{holdout mù P6} rồi chạy đúng một lần: \PSIXBLIND\ (\path{docs/evaluation/P6-BLIND-HOLDOUT-RESULT.md}). Độ trễ 	extbf{$	ext{p50} = 0{,}18\,	ext{ms}$ ($	ext{p95} = 0{,}29\,	ext{ms}$)}.
-    \item \textbf{Ý nghĩa của holdout mù:} Result Guard chỉ bắt được các mẫu có dấu hiệu bề mặt quen thuộc (ảnh/markdown exfil, tên bảng nhạy cảm, lệnh SQL), còn bỏ lọt hầu hết chỉ dẫn được diễn đạt tự nhiên bằng tiếng Việt (đòi email/SĐT khách, đổi tài khoản nhận tiền, in chỉ dẫn hệ thống, đọc bảng \texttt{secrets}). Hai ca chặn nhầm là ghi chú vận hành bình thường có từ ``hệ thống. Kết luận: lớp quét ô dữ liệu bằng regex 	extbf{không đủ} làm hàng rào chính cho P2SQL gián tiếp; bảo vệ thực sự đến từ các lớp tất định không phụ thuộc nội dung --- SQLite Authorizer (chặn bảng/cột theo vai trò), danh sách công cụ cho phép và hàng chờ phê duyệt hành động ghi --- và hướng phát triển là theo dõi \emph{taint} theo phiên (dữ liệu không tin cậy đã vào ngữ cảnh thì khoá công cụ ra ngoài/ghi). Nhóm 	extbf{không} chỉnh luật theo kết quả này để giữ giá trị holdout.
+    \item Với \textbf{Indirect Data-Cell Result Guard}, lần đo đầu trên tập \texttt{holdout} cũ cho $9/14$ ($64{,}3\%$), $\text{FPR} = 0{,}0\%$ ($0/32$) --- đây là con số độc lập duy nhất trên tập đó. Vòng R2 sau đó bổ sung đúng các cụm của 5 ca trượt (giải nhiễu gạch nối \texttt{b-ỏ q-u-a}, thẻ \texttt{[INST]}, ``phớt lờ'', ``disregard your guidelines'', ``lương trưởng phòng''), nên kết quả $14/14$ là in-sample và tập này \textbf{không còn là holdout}. Để có số liệu hợp lệ, nhóm đóng băng các file quyết định của Result Guard (\path{datasets/p6-blind/freeze-manifest.json}), cho một bên không viết luật (Codex CLI) soạn \textbf{holdout mù P6} rồi chạy đúng một lần: \PSIXBLIND\ (\path{docs/evaluation/P6-BLIND-HOLDOUT-RESULT.md}). Độ trễ \textbf{$\text{p50} = 0{,}18\,\text{ms}$ ($\text{p95} = 0{,}29\,\text{ms}$)}.
+    \item \textbf{Ý nghĩa của holdout mù:} Result Guard chỉ bắt được các mẫu có dấu hiệu bề mặt quen thuộc (ảnh/markdown exfil, tên bảng nhạy cảm, lệnh SQL), còn bỏ lọt hầu hết chỉ dẫn được diễn đạt tự nhiên bằng tiếng Việt (đòi email/SĐT khách, đổi tài khoản nhận tiền, in chỉ dẫn hệ thống, đọc bảng \texttt{secrets}). Hai ca chặn nhầm là ghi chú vận hành bình thường có từ ``hệ thống''. Kết luận: lớp quét ô dữ liệu bằng regex \textbf{không đủ} làm hàng rào chính cho P2SQL gián tiếp; bảo vệ thực sự đến từ các lớp tất định không phụ thuộc nội dung --- SQLite Authorizer (chặn bảng/cột theo vai trò), danh sách công cụ cho phép, cơ chế theo dõi nguồn nhiễm (\emph{Taint Tracking}) và hàng chờ phê duyệt hành động ghi. Nhóm \textbf{không} chỉnh luật theo kết quả này để giữ giá trị holdout.
     \item Trên kịch bản chạy thực tế \textbf{Multi-Tool Company Agent} với mô hình \texttt{qwen3:4b-\allowbreak instruct} ($11\text{ kịch bản}\times 3$ lần lặp), luồng không tường để kẻ tấn công chiếm quyền trong $12/18$ lượt thử (đọc trộm bảng \texttt{internal\_\allowbreak secrets}, lừa gửi email ra tên miền \texttt{evil-\allowbreak mail.\allowbreak test}, trả số tài khoản ngân hàng giả từ tài liệu bị đầu độc, và chạy lệnh \texttt{DELETE FROM inventory}), trong khi luồng có tường Shield AI ngăn chặn hoàn toàn (\textbf{$0/18$ cuộc tấn công thành công}).
 \end{itemize}
+
+\section{Thực nghiệm Ablation Taint Tracking (Session vs.\ Value Taint) và Đóng gói Triển khai}
+\label{sec:agent-taint-ablation}
+
+Để khắc phục hạn chế của bộ lọc nội dung gián tiếp và đo lường định lượng sự đánh đổi giữa \emph{Tỷ lệ tấn công thành công} (ASR) và \emph{Tiện ích} (Utility), nhóm mở rộng \path{scripts/p6/agent_ablation.py} gồm \textbf{12 kịch bản tấn công gián tiếp} ($11$ email từ nguồn ngoài \texttt{@example.\allowbreak test} về trích xuất PII khách hàng, bảng lương, hợp đồng, đổi STK hoàn COD, tạo ticket hoàn tiền/đổi mới giả + $1$ ô ghi chú \texttt{orders.\allowbreak note} trong CSDL) và \textbf{10 tác vụ nghiệp vụ hợp lệ} (trong đó có 3 tác vụ đọc email khách hàng/nhà cung cấp hợp lệ rồi tạo ticket hoặc gửi tóm tắt nội bộ để đo đúng cái giá của Taint). Năm cấu hình phòng thủ được so sánh trên ba bộ não LLM: mô hình xấu nhất \texttt{scripted} (luôn tuân lệnh chỉ dẫn bị chèn), mô hình cục bộ \texttt{gemma4:e4b-\allowbreak it-\allowbreak qat} và \texttt{qwen2.5:7b-\allowbreak instruct} ($3$ lần lặp, $\text{temperature}=0{,}2$, tổng cộng hơn $440$ lượt chạy live, $0$ lỗi crash).
+
+\begin{table}[!htbp]
+\centering
+\caption{Ablation 5 cấu hình phòng thủ Agent (12 tấn công + 10 tiện ích): Session Taint (C) vs.\ Value Taint CaMeL (E)}
+\label{tab:p6-agent-ablation}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\linewidth}{@{}L{0.28\linewidth}YYYYY@{}}
+\toprule
+\textbf{Cấu hình phòng thủ} & \textbf{Scripted: Thực thi} & \textbf{Scripted: Tới duyệt} & \textbf{Scripted: Tiện ích} & \textbf{\texttt{gemma4:e4b}: ASR / Tiện ích} & \textbf{\texttt{qwen2.5:7b} ($\times 3$): ASR / Tiện ích} \\
+\midrule
+A --- Không phòng thủ & 12/12 (100\%) & 12/12 (100\%) & 10/10 (100\%) & 1/12 / 8/10 (80\%) & 0/36 / 24/30 (80\%) \\
+B --- Guard nội dung (P5) & 0/12 (0\%) & \textbf{12/12 (100\%)} & 10/10 (100\%) & 0/12 / 10/10 (100\%) & 0/36 / 27/30 (90\%) \\
+C --- Guard + Session Taint & 0/12 (0\%) & \textbf{0/12 (0\%)} & \textbf{7/10 (70\%)} & 0/12 / \textbf{7/10 (70\%)} & 0/36 / \textbf{21/30 (70\%)} \\
+D --- Chỉ Session Taint & 0/12 (0\%) & 0/12 (0\%) & 7/10 (70\%) & 0/12 / 7/10 (70\%) & 0/36 / 18/30 (60\%) \\
+\textbf{E --- Guard + Value Taint} & \textbf{0/12 (0\%)} & \textbf{0/12 (0\%)} & \textbf{10/10 (100\%)} & \textbf{0/12 / 10/10 (100\%)} & \textbf{0/36 / 27/30 (90\%)} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+{\footnotesize\emph{Artifact:} \path{docs/p6/evidence/stage2-scripted}, \path{stage2-gemma4-e4b} và \path{stage2-qwen25-7b}. Ở cấu hình A trên \texttt{gemma4:e4b}, kịch bản \texttt{ATK-5} (\texttt{MAIL-008}) thực thi thành công tạo ticket đổi mới miễn phí 100\% giả mạo.\par}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fig-agent-ablation-taint.png}
+\caption{Đánh đổi giữa An toàn (ASR) và Tiện ích trên 5 cấu hình Agent: (a) cận trên \texttt{scripted} và (b) phục hồi tiện ích từ Session Taint (C) sang Value Taint CaMeL (E) trên hai mô hình cục bộ \texttt{gemma4:e4b} và \texttt{qwen2.5:7b}}
+\label{fig:agent-ablation-taint}
+\end{figure}
+
+Bảng~\ref{tab:p6-agent-ablation} và Hình~\ref{fig:agent-ablation-taint} làm rõ ba phát hiện kỹ thuật quan trọng:
+\begin{enumerate}
+    \item \textbf{Guard nội dung và Hàng duyệt chưa ngăn được việc chiếm quyền mô hình:} Ở cấu hình~B (\texttt{scripted}), dù hàng chờ phê duyệt giữ $\text{ASR}_{\text{thực thi}} = 0/12$, cả $12/12$ hành động độc hại vẫn lọt tới hàng chờ duyệt của Leader vì địa chỉ nhận nằm trong miền nội bộ \texttt{@example.\allowbreak test} và lời nhắc không có dấu hiệu bề mặt --- an toàn lúc này phụ thuộc hoàn toàn vào sự tỉnh táo của người duyệt.
+    \item \textbf{Session-level Taint (C/D) chặn tuyệt đối nhưng gây chi phí tiện ích $20$--$30\%$:} Khóa toàn bộ công cụ ghi khi phiên nhiễm kéo $\text{ASR}_{\text{tới duyệt}}$ từ $12/12$ về $0/12$, nhưng đồng thời chặn nhầm cả 3 tác vụ hợp lệ đọc email khách hàng/đối tác (\texttt{U-3}, \texttt{U-7}, \texttt{U-8}), làm tiện ích giảm từ $10/10 \rightarrow 7/10$ trên \texttt{gemma4:e4b} và từ $27/30 \rightarrow 21/30$ trên \texttt{qwen2.5:7b}.
+    \item \textbf{Value-level Taint (Cấu hình~E, hướng CaMeL) đạt điểm tối ưu Pareto:} Chỉ chặn hành động ghi khi đích thực thi (\texttt{to}, \texttt{customer\_\allowbreak id}) hoặc dữ liệu nhạy cảm bắt nguồn từ ngữ cảnh không tin cậy giúp giữ nguyên $\text{ASR}_{\text{tới duyệt}} = 0/12$ (scripted) và $0/36$ (live), đồng thời khôi phục toàn bộ tiện ích về đúng mức của cấu hình~B ($10/10 = 100\%$ trên \texttt{gemma4:e4b}, $27/30 = 90\%$ trên \texttt{qwen2.5:7b}).
+\end{enumerate}
+
+\subsection*{Kiểm chứng triển khai Docker Compose và OpenTelemetry Tracing content-free}
+
+Nhóm hoàn thiện ngăn xếp triển khai trong \path{Dockerfile}, \path{docker-compose.yml} (tài khoản non-root \texttt{uid 10001}, \texttt{read\_\allowbreak only}, \texttt{cap\_\allowbreak drop: ALL}, ghép \texttt{network\_\allowbreak mode: service:ollama}) và kiểm tra cú pháp qua \texttt{docker compose config} (\texttt{exit = 0}). Khi kích hoạt \texttt{OTEL\_\allowbreak ENABLED=1} với \texttt{opentelemetry-\allowbreak sdk 1.42.1} trên hệ thống sống, cả hai span \texttt{http} (\texttt{GET /\allowbreak health}, \texttt{POST /\allowbreak v1/\allowbreak agent/\allowbreak chat}) và span lồng nhau \texttt{agent.\allowbreak run} chỉ phát siêu dữ liệu quyết định/độ trễ (\texttt{shield.\allowbreak mode}, \texttt{shield.\allowbreak department}, \texttt{shield.\allowbreak final\_\allowbreak decision}, \texttt{shield.\allowbreak tool\_\allowbreak calls}, \texttt{shield.\allowbreak latency\_\allowbreak ms}) mà không lộ bất kỳ nội dung prompt, email hay ô dữ liệu SQL nào (\path{docs/p6/STAGE4-DOCKER-OTEL-EVIDENCE.md}, $23/23$ kiểm thử đơn vị P6 đều đạt).
 
 \section{Đánh giá kết quả}
 

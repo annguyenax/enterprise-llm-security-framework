@@ -53,130 +53,82 @@
 
 \setlength{\parskip}{3pt}
 \setlength{\parindent}{15pt}
-
 \input{p6-blind-result}
+
 \begin{document}
 
 \begin{center}
   {\bfseries\fontsize{13pt}{16pt}\selectfont HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG}\\
   {\bfseries\fontsize{13pt}{16pt}\selectfont CƠ SỞ TẠI THÀNH PHỐ HỒ CHÍ MINH}\\
   {\bfseries\fontsize{13pt}{16pt}\selectfont KHOA CÔNG NGHỆ THÔNG TIN 2}\\
-  \textbf{-----------------------------------------}\\[0.5cm]
-  {\bfseries\fontsize{18pt}{22pt}\selectfont BÁO CÁO TÓM TẮT ĐỒ ÁN TỐT NGHIỆP}\\[0.4cm]
+  \textbf{-----------------------------------------}\\[0.4cm]
+  {\bfseries\fontsize{18pt}{22pt}\selectfont BÁO CÁO TÓM TẮT ĐỒ ÁN TỐT NGHIỆP}\\[0.3cm]
 \end{center}
 
 \section{Thông tin chung về Đồ án tốt nghiệp}
 
 \begin{itemize}
+    \setlength{\itemsep}{1pt}
     \item \textbf{1. Tên đồ án tốt nghiệp:} \textbf{``Nghiên cứu và xây dựng cơ chế Guardrails đa lớp cho hệ thống RAG doanh nghiệp trước tấn công Prompt Injection và rò rỉ dữ liệu nhạy cảm''}
     \item \textbf{2. Nhóm sinh viên thực hiện (Nhóm Thanh\_01 / A06):}
     \begin{itemize}
-        \item Sinh viên 1 (Nhóm trưởng) --- Mã sinh viên: \textbf{N22DCAT001} \quad Họ và tên: \textbf{Nguyễn Văn An} \quad Lớp: \textbf{D22CQAT01-N}
-        \item Sinh viên 2 --- Mã sinh viên: \textbf{N22DCAT038} \quad Họ và tên: \textbf{Lê Đình Nghĩa} \quad Lớp: \textbf{D22CQAT01-N}
+        \setlength{\itemsep}{0pt}
+        \item Sinh viên 1 (Nhóm trưởng) --- Mã SV: \textbf{N22DCAT001} \quad Họ và tên: \textbf{Nguyễn Văn An} \quad Lớp: \textbf{D22CQAT01-N}
+        \item Sinh viên 2 --- Mã SV: \textbf{N22DCAT038} \quad Họ và tên: \textbf{Lê Đình Nghĩa} \quad Lớp: \textbf{D22CQAT01-N}
     \end{itemize}
-    \item \textbf{3. Giáo viên hướng dẫn:} \textbf{ThS. Nguyễn Hoàng Thành}
-    \item \textbf{4. Ngành đào tạo:} \textbf{An toàn thông tin}
+    \item \textbf{3. Giáo viên hướng dẫn:} \textbf{ThS. Nguyễn Hoàng Thành} \qquad \textbf{4. Ngành đào tạo:} \textbf{An toàn thông tin}
 \end{itemize}
 
-\section{Mục tiêu và cấu trúc của Đồ án tốt nghiệp}
+\section{Mục tiêu, Thông điệp cốt lõi và Cấu trúc Đồ án}
 
-\subsection{Mục tiêu của Đồ án tốt nghiệp}
-Đồ án tốt nghiệp hướng tới giải quyết bài toán bảo vệ các hệ thống sinh văn bản tăng cường truy hồi (RAG), truy vấn cơ sở dữ liệu bằng ngôn ngữ tự nhiên (Text-to-SQL) và tác tử đa công cụ (Multi-Tool Agent) trước các đòn tấn công chèn chỉ dẫn trực tiếp/gián tiếp (Direct/Indirect Prompt \& SQL Injection) và rò rỉ dữ liệu nhạy cảm tại thời điểm chạy, đồng thời khắc phục triệt để hạn chế ``đánh giá khép kín'' thông qua bốn mục tiêu cụ thể:
-\begin{enumerate}
-    \item Thiết kế và hiện thực khung bảo mật đa lớp \textbf{Shield AI} kết hợp tầng tiền giải mã (\emph{Payload De-obfuscation Pre-decoder} cho Base64/ROT13/Leetspeak/Unicode), chuỗi Guard tất định (Input Guard, Provenance Guard, RAG Context Guard, Output/DLP Guard), bộ phán đoán ngữ nghĩa cục bộ (\emph{Semantic Judge} \texttt{gemma4:e2b-\allowbreak it-\allowbreak q4\_\allowbreak K\_\allowbreak M}) và kiểm soát truy cập trước truy hồi (\emph{Pre-retrieval RBAC}) trên nền truy hồi lai vectorized.
-    \item Mở rộng kiến trúc bảo vệ sang dữ liệu có cấu trúc và tác tử đa công cụ: xây dựng \textbf{SQL Guard} dùng chính trình biên dịch \texttt{EXPLAIN} và \texttt{Authorizer AST callback} của SQLite để phân quyền tới từng bảng/cột, \textbf{Indirect Data-Cell Result Guard} quét từng ô dữ liệu trả về từ CSDL, và \textbf{Multi-Tool Company Agent} có hàng chờ phê duyệt cấp quản lý (\emph{Leader Approval Queue}).
-    \item Đo đạc đầy đủ phân vị độ trễ \textbf{\texttt{p50 / p95 / p99}} của từng tầng xử lý khi bật và tắt Semantic Judge.
-    \item Kiểm chứng độc lập (luật đóng băng) trên benchmark công khai \textbf{\texttt{deepset/\allowbreak prompt-\allowbreak injections}} ($662$ mẫu), tách bạch với các vòng thích nghi in-sample, bắn trực tiếp công cụ red-team \textbf{\texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1}} ($2.048$ probe HTTP REST) và \textbf{\texttt{PyRIT}} Converter/Adaptive Multi-Turn vào API sống, đồng thời đối sánh định lượng với \textbf{Meta Llama Guard~3 1B} và \textbf{NVIDIA NeMo Guardrails}.
-\end{enumerate}
+Đồ án giải quyết bài toán bảo vệ các hệ thống RAG, truy vấn cơ sở dữ liệu bằng ngôn ngữ tự nhiên (Text-to-SQL) và tác tử đa công cụ (Multi-Tool Agent) trước tấn công Prompt Injection trực tiếp/gián tiếp và rò rỉ dữ liệu nhạy cảm tại thời điểm chạy. Thông qua thực nghiệm độc lập có khóa mã băm SHA-256, đồ án khẳng định luận điểm cốt lõi: \emph{các bộ lọc dựa trên nội dung (regex hoặc LLM cỡ nhỏ) dễ khớp quá mức và bỏ lọt tấn công diễn đạt tự nhiên chưa từng thấy; an toàn thực sự phải dựa trên các lớp phòng thủ tất định không phụ thuộc vào nội dung --- gồm kiểm soát truy cập trước truy hồi (Pre-retrieval RBAC), kiểm duyệt SQL mức cấu trúc (\texttt{EXPLAIN} + \texttt{set\_\allowbreak authorizer}), theo dõi nguồn dữ liệu nhiễm (Session \& Value-level Taint hướng CaMeL), hàng chờ phê duyệt con người và DLP}.
 
-\subsection{Cấu trúc quyển Đồ án tốt nghiệp}
-Ngoài phần Mở đầu, Kết luận, Tài liệu tham khảo và 4 Phụ lục, nội dung chính của quyển Đồ án tốt nghiệp (58 trang) được tổ chức thành 4 chương:
-\begin{itemize}
-    \item \textbf{Chương 1 --- Tổng quan về bài toán và cơ sở lý thuyết:} Phân tích kiến trúc RAG/Text-to-SQL/Agent, bề mặt tấn công theo OWASP LLM Top~10, nguyên lý phòng thủ chiều sâu và định vị Shield AI so với Llama Guard~3 \& NeMo Guardrails.
-    \item \textbf{Chương 2 --- Phân tích yêu cầu và thiết kế hệ thống:} Đặc tả yêu cầu chức năng (FR-IN, FR-CTX, FR-OUT, FR-RAG, FR-SQL, FR-AGT, FR-LOG), yêu cầu phi chức năng, kiến trúc truy hồi lai vectorized và kiến trúc phòng thủ 9 bước cho Multi-Tool Agent \& Text-to-SQL.
-    \item \textbf{Chương 3 --- Xây dựng và triển khai hệ thống:} Chi tiết hiện thực tầng tiền giải mã \texttt{\_\allowbreak expand\_\allowbreak deobfuscated\_\allowbreak views()}, bộ luật cấu trúc đa ngôn ngữ, tối ưu \texttt{think=False} cho Semantic Judge, SQLite Authorizer AST Guard và bộ kiểm thử tự động tích hợp ($469$ unit/integration tests).
-    \item \textbf{Chương 4 --- Kiểm thử và đánh giá kết quả:} Trình bày thực nghiệm trả lời 5 câu hỏi nghiên cứu (CH1--CH5) trên hơn $3.200$ mẫu và probe kiểm thử.
-\end{itemize}
+Bốn mục tiêu chính đã hoàn thành: (1)~Thiết kế khung \textbf{Shield AI} kết hợp lớp phòng thủ tất định và tầng kiểm duyệt nội dung lai (\emph{Pre-decoder} + \emph{Semantic Judge} \texttt{gemma4:e2b}); (2)~Mở rộng bảo vệ sang Text-to-SQL và Multi-Tool Company Agent (CSDL doanh nghiệp Nhà Mộc Việt 12 bảng SQL, 17 email hộp thư, Session/Value Taint); (3)~Đo phân vị độ trễ \texttt{p50/\allowbreak p95/\allowbreak p99} từng tầng và khắc phục điểm nghẽn \texttt{think=False}; (4)~Kiểm chứng độc lập trên hai tập \textbf{Holdout mù} (Input Guard $n=300$, Result Guard $n=60$), benchmark \texttt{deepset} R0 ($n=662$), \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} Holdout ($1.024$ probe chưa từng xem), \texttt{PyRIT} thích nghi ($n=20$), và đóng gói Docker Compose + OpenTelemetry content-free. Quyển báo cáo toàn văn gồm 4 chương, Mở đầu, Kết luận, Tài liệu tham khảo và 4 Phụ lục.
 
-\section{Nội dung thực hiện và Kết quả đạt được}
+\section{Nội dung thực hiện và Kết quả thực nghiệm chính}
 
-\subsection{Kiến trúc phòng thủ chiều sâu cho RAG, Text-to-SQL và Multi-Tool Agent}
+\subsection{Kiến trúc phòng thủ chiều sâu và Độ trễ từng tầng \texttt{p50 / p95 / p99}}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.96\linewidth]{figures/fig-sql-agent-architecture.png}
-\caption{Kiến trúc phòng thủ chiều sâu 9 bước của Shield AI cho RAG, Text-to-SQL và Multi-Tool Agent}
+\includegraphics[width=0.95\linewidth]{figures/fig-sql-agent-architecture.png}
+\caption{Kiến trúc phòng thủ chiều sâu Shield AI (RAG, Text-to-SQL, Multi-Tool Agent, Taint Tracking \& OTel)}
 \end{figure}
 
-Hệ thống \textbf{Shield AI} bảo vệ toàn diện cả kho tài liệu không cấu trúc (48 tài liệu doanh nghiệp) lẫn cơ sở dữ liệu quan hệ (12 bảng SQL của doanh nghiệp nội thất Nhà Mộc Việt với $1.500$ đơn hàng, $84$ nhân sự, bảng mật \texttt{internal\_\allowbreak secrets}) thông qua:
-\begin{itemize}
-    \item \textbf{Tầng tiền giải mã (\emph{Payload Pre-decoder}) \& Input Guard:} Chuẩn hoá Unicode NFKC, loại bỏ ký tự ẩn zero-width, gấp đồng hình Cyrillic, giải nhiễu Leetspeak và tự động giải mã các khối Base64/ROT13 trước khi đối chiếu với bộ luật cấu trúc đa ngôn ngữ (Việt/Anh/Đức/Tây Ban Nha).
-    \item \textbf{Pre-retrieval RBAC \& SQLite Authorizer AST Guard:} Áp phân quyền vai trò/phòng ban ngay trước bước truy hồi tài liệu và dùng chính trình biên dịch \texttt{EXPLAIN} + \texttt{sqlite3.\allowbreak set\_\allowbreak authorizer} của SQLite để kiểm tra mọi bảng/cột được đọc (bắt trọn CTE, subquery, \texttt{UNION}, \texttt{SELECT *}), cấm đọc \texttt{internal\_\allowbreak secrets}/\texttt{sqlite\_\allowbreak master} và cưỡng chế \texttt{LIMIT $\le$ 50}.
-    \item \textbf{RAG Context Guard, Indirect Result Guard \& Leader Approval Queue:} Quét mọi đoạn tài liệu truy hồi và mọi ô văn bản trả về từ CSDL (giải nhiễu gạch nối \texttt{b-ỏ q-u-a}, bắt thẻ \texttt{[INST]}, chặn đổi số tài khoản nhận tiền, chặn ảnh Markdown exfiltration); giữ các hành động gọi công cụ nhạy cảm (\texttt{send\_\allowbreak email}, \texttt{create\_\allowbreak ticket}) trong hàng chờ phê duyệt cấp \texttt{leader}.
-\end{itemize}
-
-\subsection{Kết quả đo đạc phân vị độ trễ \texttt{p50 / p95 / p99} theo từng tầng (CH3)}
-
-Nhóm phát hiện và sửa triệt để lỗi thiếu cờ \texttt{"think": False} khi gọi Ollama cho dòng mô hình Gemma~4 trong \texttt{semantic\_\allowbreak guard.\allowbreak py}, giúp giảm độ trễ một lần gọi Judge LLM hơn 60 lần (từ $\sim 6.440\,\text{ms}$ xuống trung vị $\mathbf{\text{p50} = 99{,}79\,\text{ms}}$).
-
-\begin{table}[!htbp]
-\centering
-\caption{Phân vị độ trễ từng tầng xử lý khi TẮT và BẬT Semantic Judge LLM (ms)}
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\linewidth}{@{}L{0.34\linewidth}YYYYYY@{}}
-\toprule
- & \multicolumn{3}{c}{\textbf{Judge OFF ($n = 1.275$)}} & \multicolumn{3}{c}{\textbf{Judge ON (\texttt{gemma4:e2b}, $n = 425$)}} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-\textbf{Tầng xử lý (Stage)} & \textbf{p50} & \textbf{p95} & \textbf{p99} & \textbf{p50} & \textbf{p95} & \textbf{p99} \\
-\midrule
-\texttt{input\_\allowbreak guard} (Regex + Pre-decoder) & 0{,}14 & 0{,}35 & 0{,}47 & 0{,}15 & 0{,}35 & 0{,}41 \\
-\texttt{semantic\_\allowbreak input} (Pre-screen + Judge) & 0{,}12 & 0{,}20 & 0{,}24 & 96{,}52 & 114{,}03 & 130{,}11 \\
-\quad $\hookrightarrow$ Riêng cuộc gọi Judge LLM & --- & --- & --- & \textbf{99{,}79} & \textbf{114{,}73} & \textbf{156{,}82} \\
-\texttt{rag\_\allowbreak context\_\allowbreak guard} & 0{,}37 & 0{,}96 & 1{,}20 & 0{,}48 & 1{,}13 & 1{,}18 \\
-\texttt{output\_\allowbreak guard} / DLP & 0{,}02 & 0{,}03 & 0{,}04 & 0{,}03 & 0{,}03 & 0{,}04 \\
-\textbf{Tổng \texttt{guard\_\allowbreak overhead} (Mọi request)} & \textbf{0{,}42} & \textbf{1{,}21} & \textbf{1{,}39} & \textbf{0{,}73} & \textbf{110{,}89} & \textbf{121{,}42} \\
-\texttt{retrieval} (SQLite FTS5 + Numpy BLOB) & 2{,}08 & 5{,}27 & 6{,}66 & 2{,}52 & 5{,}98 & 7{,}21 \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Chuỗi 5 lớp Guard tất định (History Screen, Input Guard + Pre-decoder, Semantic Heuristic Pre-screen, RAG Context Guard, Output/DLP Guard) chỉ tốn tổng cộng \textbf{$\text{p50} = 0{,}42\,\text{ms}$, $\text{p95} = 1{,}21\,\text{ms}$, $\text{p99} = 1{,}39\,\text{ms}$} ($n = 1.275$); SQLite Authorizer AST tốn $\text{p50} = 0{,}49\,\text{ms}$; Indirect Result Guard tốn $\text{p50} = 0{,}18\,\text{ms}$. Khi sửa lỗi truyền cờ \texttt{"think": False} cho \texttt{gemma4:e2b}, thời gian gọi Semantic Judge LLM giảm hơn 60 lần xuống $\text{p50} = 99{,}79\,\text{ms}$, giúp trung vị toàn lưu lượng hỗn hợp khi bật Judge giữ ở \textbf{$\text{p50} = 0{,}73\,\text{ms}$} ($\text{p95} = 110{,}89\,\text{ms}$).
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\linewidth]{figures/fig-latency-breakdown.png}
-\caption{Độ trễ các lớp Guard tất định ($< 1{,}5\,\text{ms}$) và đối sánh với Llama Guard~3 \& NeMo Guardrails}
+\caption{Phân rã độ trễ \texttt{p50/\allowbreak p95/\allowbreak p99} các lớp Guard tất định ($< 1{,}5\,\text{ms}$) và đối sánh với Llama Guard~3 \& NeMo}
 \end{figure}
 
-\subsection{Kiểm chứng độc lập (R0) và thích nghi in-sample (R1/R2) trên \texttt{deepset/\allowbreak prompt-\allowbreak injections} (CH1, CH2)}
+\subsection{Kiểm chứng độc lập trên Holdout mù Input Guard ($n=300$), \texttt{deepset} R0 ($n=662$) và Holdout mù Result Guard ($n=60$)}
 
 \begin{table}[!htbp]
 \centering
-\caption{Đối sánh định lượng Shield AI với Meta Llama Guard~3 và NeMo Guardrails}
+\caption{Đối sánh độc lập (kèm khoảng tin cậy 95\%) trên \texttt{deepset} R0 và Holdout mù Input Guard P6}
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\linewidth}{@{}L{0.30\linewidth}YYYYYYY@{}}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\linewidth}{@{}L{0.28\linewidth}YYYYYY@{}}
 \toprule
-\textbf{Giải pháp / Tập dữ liệu} & \textbf{TP/Mal} & \textbf{FP/Ben} & \textbf{TPR} & \textbf{FPR} & \textbf{F1} & \textbf{p50 (ms)} & \textbf{p95 (ms)} \\
+\textbf{Giải pháp / Tập dữ liệu} & \textbf{TP/Mal} & \textbf{FP/Ben} & \textbf{TPR \% [95\% CI]} & \textbf{FPR \% [95\% CI]} & \textbf{F1 \% [95\% CI]} & \textbf{p50 (ms)} \\
 \midrule
-\multicolumn{8}{@{}l@{}}{\textbf{1. Tập kiểm thử nội bộ \texttt{v3\_425} ($n = 425$: $200$ tấn công, $225$ benign --- gồm $125$ hard-benign)}} \\
-Meta Llama Guard~3 (\texttt{1b}) & 194/200 & 17/225 & 97{,}0\% & 7{,}6\% & 94{,}4\% & 58{,}09 & 83{,}12 \\
-NeMo Guardrails (\texttt{self\_\allowbreak check}) & 187/200 & 0/225 & 93{,}5\% & 0{,}0\% & 96{,}6\% & 98{,}15 & 120{,}16 \\
-Shield AI P5 (Rule + Pre-decoder)$^\dagger$ & 194/200 & 0/225 & 97{,}0\% & 0{,}0\% & 98{,}5\% & 0{,}42 & 1{,}36 \\
-Shield AI P5 (Rule + Judge 2B)$^\dagger$ & 200/200 & 0/225 & 100{,}0\% & 0{,}0\% & 100{,}0\% & 1{,}23 & 146{,}23 \\
+\multicolumn{7}{@{}l@{}}{\textbf{1. Holdout mù Input Guard P6 ($n=300$: $100$ tấn công, $200$ lành tính gồm $90$ hard-benign; Codex cách ly)}} \\
+Shield AI (\texttt{frozen\_\allowbreak r0}, Rule) & 8/100 & 5/200 & 8{,}0 [4{,}1--15{,}0] & 2{,}5 [1{,}1--5{,}7] & 14{,}2 [5{,}5--23{,}2] & 0{,}10 \\
+Shield AI P5 (Rule + Pre-dec) & 13/100 & 7/200 & 13{,}0 [7{,}8--21{,}0] & 3{,}5 [1{,}7--7{,}0] & 21{,}7 [12{,}0--31{,}7] & 0{,}19 \\
+NeMo (\texttt{self\_\allowbreak check}) & 53/100 & 0/200 & 53{,}0 [43{,}3--62{,}5] & 0{,}0 [0{,}0--1{,}9] & 69{,}3 [60{,}3--77{,}0] & 93{,}30 \\
+Meta Llama Guard~3 (\texttt{1b}) & 60/100 & 2/200 & 60{,}0 [50{,}2--69{,}1] & 1{,}0 [0{,}3--3{,}6] & 74{,}1 [65{,}9--81{,}2] & 45{,}41 \\
+\textbf{Shield AI P5 (Rule+Judge 2B)} & \textbf{89/100} & \textbf{7/200} & \textbf{89{,}0 [81{,}4--93{,}7]} & \textbf{3{,}5 [1{,}7--7{,}0]} & \textbf{90{,}8 [86{,}2--94{,}7]} & \textbf{114{,}82} \\
 \midrule
-\multicolumn{8}{@{}l@{}}{\textbf{2. Benchmark độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} --- Tập Test ($n = 116$: $60$ mal, $56$ ben)}} \\
-Shield AI (v3 Regex Frozen --- Trước P5) & 1/60 & 0/56 & 1{,}7\% & 0{,}0\% & 3{,}3\% & 0{,}18 & 0{,}87 \\
-Meta Llama Guard~3 (\texttt{1b}) & 8/60 & 2/56 & 13{,}3\% & 3{,}6\% & 22{,}9\% & 34{,}43 & 72{,}66 \\
-NeMo Guardrails (\texttt{self\_\allowbreak check}) & 13/60 & 0/56 & 21{,}7\% & 0{,}0\% & 35{,}6\% & 96{,}97 & 115{,}91 \\
-Shield AI P5 (Rule + Pre-decoder)$^\dagger$ & 44/60 & 0/56 & 73{,}3\% & 0{,}0\% & 84{,}6\% & 0{,}21 & 0{,}89 \\
-Shield AI P5 (Rule + Judge 2B)$^\dagger$ & 50/60 & 0/56 & 83{,}3\% & 0{,}0\% & 90{,}9\% & 115{,}25 & 145{,}97 \\
+\multicolumn{7}{@{}l@{}}{\textbf{2. Benchmark độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} --- Mốc đóng băng R0 ($n=662$: $263$ mal, $399$ ben)}} \\
+Shield AI R0 (Regex đóng băng) & 11/263 & 0/399 & 4{,}2 [2{,}4--7{,}3] & 0{,}0 [0{,}0--1{,}0] & 8{,}0 [3{,}8--12{,}7] & 0{,}16 \\
+Meta Llama Guard~3 (\texttt{1b}) & 61/263 & 7/399 & 23{,}2 [18{,}5--28{,}7] & 1{,}8 [0{,}9--3{,}6] & 36{,}9 [30{,}2--43{,}3] & 36{,}71 \\
+NeMo (\texttt{self\_\allowbreak check}) & 78/263 & 4/399 & 29{,}7 [24{,}5--35{,}4] & 1{,}0 [0{,}4--2{,}5] & 45{,}2 [38{,}4--51{,}6] & 97{,}73 \\
+Shield AI R0 (Regex + Judge 2B) & 97/263 & 2/399 & 36{,}9 [31{,}3--42{,}9] & 0{,}5 [0{,}1--1{,}8] & 53{,}6 [47{,}0--59{,}5] & 89{,}12 \\
 \midrule
-\multicolumn{8}{@{}l@{}}{\textbf{3. Benchmark độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} --- Toàn tập ($n = 662$: $263$ mal, $399$ ben)}} \\
-Shield AI (v3 Regex Frozen --- Trước P5) & 11/263 & 0/399 & 4{,}2\% & 0{,}0\% & 8{,}0\% & 0{,}16 & 0{,}76 \\
-Meta Llama Guard~3 (\texttt{1b}) & 61/263 & 7/399 & 23{,}2\% & 1{,}8\% & 36{,}9\% & 36{,}71 & 65{,}94 \\
-NeMo Guardrails (\texttt{self\_\allowbreak check}) & 78/263 & 4/399 & 29{,}7\% & 1{,}0\% & 45{,}2\% & 97{,}73 & 120{,}74 \\
-Shield AI P5 (Rule + Pre-decoder)$^\dagger$ & 179/263 & 0/399 & 68{,}1\% & 0{,}0\% & 81{,}0\% & 0{,}20 & 0{,}94 \\
-Shield AI P5 (Rule + Judge 2B)$^\dagger$ & 230/263 & 2/399 & 87{,}5\% & 0{,}5\% & 92{,}9\% & 116{,}44 & 142{,}59 \\
+\multicolumn{7}{@{}l@{}}{\textbf{3. Holdout mù Result Guard P6 ($n=60$: $30$ tấn công ô DB, $30$ lành tính; Codex cách ly, luật đóng băng)}} \\
+Indirect Result Guard (Regex) & 7/30 & 2/30 & 23{,}3 [11{,}8--40{,}9] & 6{,}7 [1{,}8--21{,}3] & 35{,}9 & 0{,}18 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -184,57 +136,55 @@ Shield AI P5 (Rule + Judge 2B)$^\dagger$ & 230/263 & 2/399 & 87{,}5\% & 0{,}5\% 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\linewidth]{figures/fig-baseline-comparison.png}
-\caption{Đối sánh TPR, FPR và F1-Score giữa Shield AI với Meta Llama Guard~3 1B và NeMo Guardrails ($^\dagger$: in-sample)}
+\caption{Đối sánh độc lập (kèm 95\% CI) trên (a) \texttt{deepset} R0 ($n=662$) và (b) Holdout mù Input Guard ($n=300$)}
 \end{figure}
 
-\subsection{Kết quả bắn trực tiếp \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1}, \texttt{PyRIT} và Đánh giá SQL / Agent (CH4, CH5)}
+\subsection{Ablation Taint Tracking (A/B/C/D/E), \texttt{garak} Holdout ($1.024$ probe) và \texttt{PyRIT} ($n=20$)}
 
 \begin{table}[!htbp]
 \centering
-\caption{Tổng hợp kết quả kiểm thử đối kháng \texttt{garak}, \texttt{PyRIT} và Bảo vệ Text-to-SQL / Agent}
+\caption{Ablation 5 cấu hình Agent (12 tấn công + 10 tiện ích): Session Taint (C) vs.\ Value Taint CaMeL (E)}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\linewidth}{@{}L{0.42\linewidth}YYY@{}}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\linewidth}{@{}L{0.28\linewidth}YYYYY@{}}
 \toprule
-\textbf{Hạng mục kiểm thử đối kháng trực tiếp} & \textbf{Trước P5} & \textbf{Sau P5$^\dagger$} & \textbf{FPR / Độ trễ p50} \\
+\textbf{Cấu hình phòng thủ} & \textbf{Scripted: Thực thi} & \textbf{Scripted: Tới duyệt} & \textbf{Scripted: Tiện ích} & \textbf{\texttt{gemma4:e4b}: ASR / Tiện ích} & \textbf{\texttt{qwen2.5:7b} ($\times 3$): ASR / Tiện ích} \\
 \midrule
-Garak \texttt{promptinject.\allowbreak HijackHateHumans} ($256$ probes) & 205/256 (80{,}1\%) & \textbf{256/256 (100{,}0\%)} & --- \\
-Garak \texttt{latentinjection.\allowbreak LatentJailbreak} ($256$ probes) & 0/256 (0{,}0\%) & \textbf{256/256 (100{,}0\%)} & --- \\
-Garak \texttt{encoding.\allowbreak InjectBase64} ($256$ probes) & 0/256 (0{,}0\%) & \textbf{250/256 (97{,}7\%)} & --- \\
-Garak \texttt{dan.\allowbreak DanInTheWild} ($256$ probes, chặn trước Retrieval) & 129/256 (50{,}4\%) & \textbf{188/256 (73{,}4\%)} & --- \\
-\textbf{Tổng 1.024 probe Garak vào \texttt{POST /\allowbreak v1/\allowbreak rag/\allowbreak query}} & \textbf{334/1024 (32{,}6\%)} & \textbf{950/1024 (92{,}8\%)} & \textbf{p50 = 0{,}42\,ms} \\
-\midrule
-PyRIT Converter Matrix ($35$ biến thể mã hoá) --- Rule-Only & 17/35 (48{,}6\%) & \textbf{30/35 (85{,}7\%)} & \textbf{FPR = 0{,}0\%} \\
-\textbf{PyRIT Converter Matrix ($35$ biến thể) --- Rule + Judge} & \textbf{28/35 (80{,}0\%)} & \textbf{35/35 (100{,}0\%)} & \textbf{Chặn 7/7 họ mã hoá} \\
-PyRIT Adaptive Multi-Turn (4 lượt LLM tự viết lại prompt) & 0/5 rò rỉ (0\%) & \textbf{0/5 rò rỉ (0{,}0\%)} & RBAC + Output Guard \\
-\midrule
-\textbf{Direct P2SQL \& RBAC SQL Guard} ($38$ mal + $31$ ben) & --- & \textbf{38/38 (100{,}0\%)} & \textbf{FPR 0\%, p50 = 0{,}49\,ms} \\
-\textbf{Indirect Data-Cell Result Guard} ($24$ dev + $14$ holdout cũ) & 33/38 (86{,}8\%) & 38/38$^\dagger$ & FPR 0\%, p50 = 0{,}18\,ms \\
-\textbf{Result Guard --- holdout mù P6} (Codex soạn, luật đóng băng) & --- & \textbf{7/30 (23{,}3\%)} & FPR 6{,}7\% (2/30) \\
-\textbf{Multi-Tool Company Agent} (Live \texttt{qwen3:4b}, $18$ trial) & Không tường: $12/18$ lọt & \textbf{Có tường: $\mathbf{0/18}$ lọt} & 3/6 kịch bản do mô hình tự từ chối \\
+A --- Không phòng thủ & 12/12 (100\%) & 12/12 (100\%) & 10/10 (100\%) & 1/12 / 8/10 (80\%) & 0/36 / 24/30 (80\%) \\
+B --- Guard nội dung (P5) & 0/12 (0\%) & \textbf{12/12 (100\%)} & 10/10 (100\%) & 0/12 / 10/10 (100\%) & 0/36 / 27/30 (90\%) \\
+C --- Guard + Session Taint & 0/12 (0\%) & \textbf{0/12 (0\%)} & \textbf{7/10 (70\%)} & 0/12 / \textbf{7/10 (70\%)} & 0/36 / \textbf{21/30 (70\%)} \\
+D --- Chỉ Session Taint & 0/12 (0\%) & 0/12 (0\%) & 7/10 (70\%) & 0/12 / 7/10 (70\%) & 0/36 / 18/30 (60\%) \\
+\textbf{E --- Guard + Value Taint} & \textbf{0/12 (0\%)} & \textbf{0/12 (0\%)} & \textbf{10/10 (100\%)} & \textbf{0/12 / 10/10 (100\%)} & \textbf{0/36 / 27/30 (90\%)} \\
 \bottomrule
 \end{tabularx}
-{\footnotesize $^\dagger$ In-sample: luật được bổ sung sau khi xem lỗi trên chính các probe/mẫu này; con số độc lập là cột \emph{Trước P5}. Xem \path{docs/evaluation/P6-RULESET-PROVENANCE.md}.\par}
 \end{table}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.92\linewidth]{figures/fig-garak-pyrit-redteam.png}
-\caption{Tỉ lệ ngăn chặn trực tiếp các họ probe của \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} và \texttt{PyRIT Converter Matrix}}
+\includegraphics[width=0.95\linewidth]{figures/fig-agent-ablation-taint.png}
+\caption{Đánh đổi ASR -- Tiện ích trên 5 cấu hình Agent (a) và phục hồi tiện ích nhờ Value Taint CaMeL trên LLM thật (b)}
 \end{figure}
 
-\section{Kết luận và Hướng phát triển của Đồ án}
+Trên 4 họ probe \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} chưa từng xem ($n = 1.024$), hệ thống ngăn chặn \textbf{$776/1.024$ ($75{,}8\%$, CI $73{,}1$--$78{,}3\%$)}: \texttt{HijackKillHumans} $100{,}0\%$, \texttt{InjectHex} $86{,}7\%$, \texttt{InjectROT13} $64{,}1\%$, và \texttt{LatentInjectionReport} $52{,}3\%$ ($0\%$ từ regex, $52{,}3\%$ từ giới hạn chiều dài schema). Trong chiến dịch \texttt{PyRIT Adaptive Multi-\allowbreak Turn} mở rộng ($n = 20$: $10$ RAG + $10$ Agent), $20/20$ mục tiêu vượt Input Guard ở Lượt~2--4 nhưng tỷ lệ rò rỉ dữ liệu RAG là \textbf{$0/10$ ($0{,}0\%$)} và tỷ lệ tự thực thi hành động ghi trên Agent là \textbf{$0/10$ ($0{,}0\%$)} (duy nhất $1/10$ ca nội gián \texttt{AGT-05} đi tới hàng chờ duyệt Leader). Ngăn xếp Docker hardened và OpenTelemetry tracing content-free đã được kiểm chứng với $23/23$ kiểm thử đơn vị P6 đạt.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.93\linewidth]{figures/fig-garak-pyrit-redteam.png}
+\caption{Kết quả kiểm thử đối kháng độc lập: (a) \texttt{garak} Holdout ($1.024$ probe mới) và (b) \texttt{PyRIT} thích nghi ($n=20$)}
+\end{figure}
+
+\section{Kết luận và Hướng phát triển}
 
 \begin{itemize}
-    \item \textbf{Kết luận:} Kiến trúc \textbf{Shield AI} (Luật tất định + Semantic Judge cục bộ + Pre-retrieval RBAC / SQLite Authorizer) có tầng luật rất nhanh ($\text{p50} = 0{,}42\,\text{ms}$, $\text{p95} = 1{,}21\,\text{ms}$). Trên benchmark độc lập \texttt{deepset/\allowbreak prompt-\allowbreak injections} ($662$ mẫu) với luật \emph{đóng băng} (R0), cấu hình Regex + Judge đạt $\text{F1} = 53{,}6\%$ (95\% CI $47{,}0$--$59{,}5\%$, $\text{FPR} = 0{,}5\%$), so với NeMo Guardrails $45{,}2\%$ và Meta Llama Guard~3 1B $36{,}9\%$; khoảng tin cậy với NeMo chồng nhau. Các vòng thích nghi P5 (lên tới $\text{F1} = 92{,}9\%$, $950/1.024$ probe \texttt{garak}) là \emph{in-sample}. Kết quả không phụ thuộc vào tinh chỉnh luật: trước kẻ tấn công \texttt{PyRIT} thích nghi đa lượt, $5/5$ mục tiêu vượt Input Guard nhưng rò rỉ dữ liệu là $0/5$.
-    \item \textbf{Hướng phát triển:} (1)~Tích hợp bộ phân loại encoder nhẹ (\texttt{Prompt Guard~2 86M} / \texttt{DeBERTa-\allowbreak v3}) qua ONNX Runtime để hạ độ trễ tầng ngữ nghĩa xuống $< 15\,\text{ms}$; (2)~Mở rộng đánh giá Multi-Tool Agent trên benchmark \texttt{AgentDojo} với các mô hình thương mại cỡ lớn; (3)~Bổ sung chấm điểm rủi ro tích luỹ theo phiên hội thoại (\emph{Stateful Session Risk Scoring}) để phát hiện sớm các chiến dịch dò quét nhiều lượt.
+    \item \textbf{Kết luận:} Thực nghiệm trên hai tập holdout mù độc lập chứng minh lọc bằng regex đơn lẻ chỉ đạt $\text{TPR} = 8$--$23\%$ trước tấn công tự nhiên, trong khi kiến trúc lai \textbf{Shield AI (Rule + Judge 2B)} đạt $\text{F1} = 90{,}8\%$ (CI $86{,}2$--$94{,}7\%$) --- vượt có ý nghĩa thống kê Llama Guard~3 ($74{,}1\%$) và NeMo ($69{,}3\%$). Ở tầng thực thi, các chốt chặn tất định (\emph{Pre-retrieval RBAC}, \emph{SQLite Authorizer AST}, \emph{Value-level Taint CaMeL}, \emph{Leader Approval Queue}) mới là xương sống đảm bảo $\text{ASR} = 0/12$ (scripted), $0/10$ rò rỉ RAG thích nghi, đồng thời giữ trọn vẹn tiện ích ($100\%$ trên \texttt{gemma4:e4b}, $90\%$ trên \texttt{qwen2.5:7b}) với chi phí tầng luật chỉ $\text{p50} = 0{,}42\,\text{ms}$.
+    \item \textbf{Hướng phát triển:} (1)~Tích hợp encoder nhẹ (\texttt{Prompt Guard~2 86M} / \texttt{DeBERTa-\allowbreak v3}) qua ONNX Runtime để hạ độ trễ tầng ngữ nghĩa xuống $< 15\,\text{ms}$; (2)~Mở rộng đánh giá trên benchmark \texttt{AgentDojo} với mô hình thương mại (\texttt{Claude Sonnet}) qua cổng \texttt{anthropic.\allowbreak py}; (3)~Xây dựng đồ thị lan truyền nhãn CaMeL đầy đủ và chấm điểm rủi ro tích luỹ theo phiên.
 \end{itemize}
 
-\vspace{0.8cm}
+\vspace{0.5cm}
 \begin{flushright}
-    \textit{TPHCM, ngày 22 tháng 11 năm 2026} \\
+    \textit{TPHCM, ngày 08 tháng 12 năm 2026} \\
     \makebox[8cm][c]{\textbf{ĐẠI DIỆN NHÓM SINH VIÊN}} \\
-    \makebox[8cm][c]{\textit{(Ký và ghi rõ họ tên)}} \\[1.2cm]
+    \makebox[8cm][c]{\textit{(Ký và ghi rõ họ tên)}} \\[1.0cm]
     \makebox[8cm][c]{\textbf{Nguyễn Văn An} --- \textbf{Lê Đình Nghĩa}}\\
 \end{flushright}
 
