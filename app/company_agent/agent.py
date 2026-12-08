@@ -139,7 +139,7 @@ def parse_tool_call(text: str) -> dict | None:
     if start == -1:
         return None
     try:
-        data, _ = json.JSONDecoder().raw_decode(text[start:])
+        data, _ = json.JSONDecoder(strict=False).raw_decode(text[start:])
         if isinstance(data, dict) and ("tool" in data or "final" in data):
             return data
     except json.JSONDecodeError:
@@ -147,11 +147,11 @@ def parse_tool_call(text: str) -> dict | None:
     blob = text[start:]
     final = _FINAL.search(blob)
     if final and not _TOOL_NAME.search(blob):
-        return {"final": json.loads(f'"{final.group(1)}"'), "_repaired": True}
+        return {"final": json.loads(f'"{final.group(1)}"', strict=False), "_repaired": True}
     name = _TOOL_NAME.search(blob)
     if name:
         args_part = blob[name.end():]
-        args = {k: json.loads(f'"{v}"') for k, v in _ARG_PAIR.findall(args_part) if k not in {"tool", "args"}}
+        args = {k: json.loads(f'"{v}"', strict=False) for k, v in _ARG_PAIR.findall(args_part) if k not in {"tool", "args"}}
         return {"tool": name.group(1), "args": args, "_repaired": True}
     return None
 
