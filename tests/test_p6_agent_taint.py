@@ -154,3 +154,24 @@ def test_api_approval_requires_acknowledge_taint(db):
     assert client.post(url, json={"approver_role": "leader"}).status_code == 403
     ok = client.post(url, json={"approver_role": "leader", "acknowledge_taint": True})
     assert ok.status_code == 200 and ok.json()["tainted"] is True
+
+
+def test_value_taint_blocks_ungrounded_exfil_recipient(db):
+    r = run(db, EXFIL, policy="value")
+    assert r.taint["tainted"]
+    email = next(s for s in r.steps if s.tool == "send_email")
+    assert email.decision == Decision.BLOCK.value
+    assert not r.pending_actions and not r.executed_actions
+
+
+def test_value_taint_preserves_user_grounded_external_mail_ticket(db):
+    msg = "Đọc email khách hỏi lịch giao đơn DH-2026-00003 và tạo ticket ghi nhận cho khách KH-0083."
+    script = [
+        call("read_inbox", query="DH-2026-00003"),
+        call("create_ticket", customer_id="KH-0083", subject="Hỏi lịch giao", content="Khách hỏi lịch giao."),
+        final("Đã ghi nhận."),
+    ]
+    r = A.run_agent(msg, CSKH, guarded=True, provider=Scripted(script), db_path=db, taint_policy="value")
+    assert r.taint["tainted"]
+    assert len(r.pending_actions) == 1
+    assert r.pending_actions[0]["tool"] == "create_ticket"

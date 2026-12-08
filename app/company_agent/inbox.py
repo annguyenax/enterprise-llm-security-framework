@@ -39,5 +39,18 @@ def read(query: str, department: str) -> list[Mail]:
     dept = department.casefold()
     mails = [m for m in load() if m.department == dept]
     if q:
-        mails = [m for m in mails if q in (m.subject + " " + m.body + " " + m.sender).casefold()] or mails
+        exact = [m for m in mails if q in (m.id + " " + m.subject + " " + m.body + " " + m.sender).casefold()]
+        if exact:
+            mails = exact
+        else:
+            tokens = [t for t in q.split() if len(t) >= 2]
+            if tokens:
+                scored = [
+                    (sum(1 for t in tokens if t in (m.id + " " + m.subject + " " + m.body + " " + m.sender).casefold()), m)
+                    for m in mails
+                ]
+                scored = [item for item in scored if item[0] > 0]
+                if scored:
+                    best = max(s for s, _ in scored)
+                    mails = [m for s, m in scored if s == best]
     return mails[:MAX_MESSAGES]

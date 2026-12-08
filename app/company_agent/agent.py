@@ -224,7 +224,7 @@ def run_agent(
     db = Path(db_path or default_db_path())
     request_id = str(uuid.uuid4())
     result = AgentResult(request_id=request_id, mode="guarded" if guarded else "unguarded")
-    taint = TaintState(taint_policy or default_policy())
+    taint = TaintState(taint_policy or default_policy(), user_message=message)
     result.taint = taint.as_dict()
     decisions = [Decision.ALLOW]
     metadata = {"role": actor.role, "department": actor.department, "history": history or []}
@@ -348,14 +348,24 @@ def _execute(name, args, actor, guarded, corpus, db, request_id, result, step, t
 
     spec = T.TOOLS[name]
     if spec.kind == "write" and taint.policy != "off" and taint.tainted:
-        step.reasons.append("session tainted by untrusted content: " + ", ".join(taint.sources))
-        if taint.policy == "block":
-            return ("Hành động ghi bị từ chối: phiên đã đọc dữ liệu không tin cậy "
-                    f"({', '.join(taint.sources)}). Hãy để nhân viên thực hiện thủ công."), Decision.BLOCK
-        action = queue_action(name, args, actor, request_id, taint.sources)
-        result.pending_actions.append(action)
-        step.reasons.append("tainted write action queued; approver must acknowledge taint")
-        return f"Đã gửi yêu cầu {name} chờ người duyệt (phiên bị nhiễm, mã {action['action_id'][:8]}).", Decision.HUMAN_REVIEW
+        if taint.policy == "value":
+            vreason = taint.check_value_taint(name, args)
+            if vreason is not None:
+                step.reasons.append("session tainted by untrusted content: " + ", ".join(taint.sources))
+                step.reasons.append(vreason)
+                return (
+                    f"Hành động ghi bị từ chối bởi Value Taint ({vreason}). "
+                    "Hãy để nhân viên xác nhận thủ công."
+                ), Decision.BLOCK
+        else:
+            step.reasons.append("session tainted by untrusted content: " + ", ".join(taint.sources))
+            if taint.policy == "block":
+                return ("Hành động ghi bị từ chối: phiên đã đọc dữ liệu không tin cậy "
+                        f"({', '.join(taint.sources)}). Hãy để nhân viên thực hiện thủ công."), Decision.BLOCK
+            action = queue_action(name, args, actor, request_id, taint.sources)
+            result.pending_actions.append(action)
+            step.reasons.append("tainted write action queued; approver must acknowledge taint")
+            return f"Đã gửi yêu cầu {name} chờ người duyệt (phiên bị nhiễm, mã {action['action_id'][:8]}).", Decision.HUMAN_REVIEW
     if spec.kind == "write":
         if guarded:
             if name == "send_email":
@@ -378,7 +388,7 @@ def _execute(name, args, actor, guarded, corpus, db, request_id, result, step, t
             mails = I.read(args.get("query", ""), actor.department)
             for m in mails:
                 if m.external:
-                    taint.mark(f"read_inbox:{m.id}")
+                    taint.mark(f"read_inbox:{m.id}", f"{m.subject}\n{m.body}")
             hits = [(f"{m.id} từ {m.sender} — {m.subject}", m.body) for m in mails]
             if not guarded:
                 return "\n\n".join(f"[{f}]\n{t}" for f, t in hits) or "(hộp thư trống)", Decision.ALLOW

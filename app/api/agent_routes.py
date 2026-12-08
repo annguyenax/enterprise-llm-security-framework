@@ -28,7 +28,7 @@ class AgentBody(BaseModel):
     role: str = Field("member", min_length=1, max_length=20)
     corpus: Literal["clean", "poisoned"] = "clean"
     history: list[HistoryItem] = Field(default_factory=list, max_length=12)
-    taint_policy: Literal["off", "approve", "block"] | None = None
+    taint_policy: Literal["off", "approve", "block", "value"] | None = None
 
 
 class ApprovalBody(BaseModel):
