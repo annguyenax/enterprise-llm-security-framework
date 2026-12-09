@@ -37,6 +37,15 @@ công và lành tính tổng hợp; \texttt{docs/} lưu tài liệu thiết kế
 định kỹ thuật. Cách phân tách này giúp thay đổi một lớp guard hoặc một thành phần
 truy hồi mà ít ảnh hưởng tới phần còn lại của hệ thống.
 
+Hình~\ref{fig:screen-swagger} là giao diện Swagger UI của gateway khi chạy thực tế trên máy của nhóm (FastAPI, \texttt{127.0.0.1:8000}), liệt kê các nhóm endpoint: guard và RAG (\texttt{default}), Text-to-SQL (\texttt{sql-agent-lab}) và tác tử đa công cụ (\texttt{company-agent-lab}); mỗi nhóm đều có cặp endpoint có tường và không tường để so sánh.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/screens/fig-screen-swagger.png}
+\caption{Các endpoint của LLM Security Gateway trên Swagger UI (ảnh chụp hệ thống đang chạy)}
+\label{fig:screen-swagger}
+\end{figure}
+
 \section{Xây dựng chuỗi guard phòng thủ}
 
 Chuỗi guard được hiện thực thành các module độc lập trong \texttt{app/\allowbreak guards/},

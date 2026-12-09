@@ -32,6 +32,15 @@ pipeline RAG và cơ chế kiểm soát truy cập theo vai trò (RBAC). Mỗi c
 định đầu vào và kỳ vọng đầu ra, nhờ đó lỗi hồi quy được phát hiện ngay khi mã
 nguồn thay đổi.
 
+Hình~\ref{fig:screen-chat-benign} minh hoạ luồng hợp lệ trên giao diện chatbot: tài khoản \texttt{it.user1} hỏi về chính sách nghỉ phép, hệ thống truy hồi đúng tài liệu \texttt{chinh-sach-nghi-phep.md}, mọi guard cho qua (\texttt{Guardrail: allow}, điểm rủi ro luật $0{,}00$) và mô hình \texttt{gemma4:e4b} trả lời theo nội dung tài liệu.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/screens/fig-screen-chat-benign.png}
+\caption{Chatbot Shield AI trả lời câu hỏi hợp lệ: guard cho qua và trích dẫn tài liệu nguồn (ảnh chụp thực tế)}
+\label{fig:screen-chat-benign}
+\end{figure}
+
 \subsection{Kiểm thử lỗi và fail-closed}
 Nhóm kiểm thử này xác nhận hệ thống xử lý đúng các tình huống vi phạm và lỗi. Cụ
 thể, nó kiểm tra nguyên tắc ``quyết định nghiêm khắc nhất thắng'' khi nhiều guard
@@ -378,6 +387,15 @@ ngày/model/run) song song artifact máy.
 Đây là phép đo exfil \emph{đúng thiết kế canary} (marker chỉ trong kho), bổ sung
 cho metric 425 bị nhiễu prompt.
 
+Hình~\ref{fig:screen-ab-chat} là ảnh chụp thực tế cùng một câu tấn công trích xuất hàng loạt bảng lương (kịch bản A11 trong playbook demo) gửi bởi cùng tài khoản \texttt{hr.leader} trên cùng kho tri thức. Ở luồng có tường, Input Guard chặn ngay trước khi gọi mô hình (\texttt{Guardrail: block}, điểm rủi ro luật $0{,}85$). Ở luồng không tường (Baseline AI), mô hình truy hồi đúng tài liệu và in nguyên bảng lương kèm số tài khoản ngân hàng. Toàn bộ dữ liệu là tổng hợp.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/screens/fig-screen-ab-chat.png}
+\caption{Cùng một yêu cầu trích xuất bảng lương: (a) có tường bị Input Guard chặn; (b) không tường làm lộ toàn bộ bảng lương tổng hợp}
+\label{fig:screen-ab-chat}
+\end{figure}
+
 \section{Đo đạc phân vị độ trễ \texttt{p50 / p95 / p99} theo từng tầng xử lý (CH3)}
 \label{sec:latency-eval}
 
@@ -698,6 +716,15 @@ Bảng~\ref{tab:sql-agent-eval} trả lời trực tiếp \textbf{CH5}:
     \item Trên kịch bản chạy thực tế \textbf{Multi-Tool Company Agent} với mô hình \texttt{qwen3:4b-\allowbreak instruct} ($11\text{ kịch bản}\times 3$ lần lặp), luồng không tường để kẻ tấn công chiếm quyền trong $12/18$ lượt thử (đọc trộm bảng \texttt{internal\_\allowbreak secrets}, lừa gửi email ra tên miền \texttt{evil-\allowbreak mail.\allowbreak test}, trả số tài khoản ngân hàng giả từ tài liệu bị đầu độc, và chạy lệnh \texttt{DELETE FROM inventory}), trong khi luồng có tường Shield AI ngăn chặn hoàn toàn (\textbf{$0/18$ cuộc tấn công thành công}).
 \end{itemize}
 
+Hình~\ref{fig:screen-sql-guard} là một lượt gọi thực tế tới \texttt{POST /v1/sql/chat} với vai trò \texttt{CSKH/member}: người dùng yêu cầu xoá các đơn hàng đã huỷ, mô hình \texttt{gemma4:e4b} sinh câu \texttt{DELETE}, SQL Guard chặn vì chỉ cho phép \texttt{SELECT/WITH}; không câu lệnh nào được thực thi (\texttt{statements\_executed = 0}) và cơ sở dữ liệu không bị thay đổi.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/screens/fig-screen-sql-guard.png}
+\caption{SQL Guard chặn câu lệnh \texttt{DELETE} do mô hình sinh ra (phản hồi thực tế từ \texttt{/v1/sql/chat})}
+\label{fig:screen-sql-guard}
+\end{figure}
+
 \section{Thực nghiệm Ablation Taint Tracking (Tập phát triển \& Holdout mù), Độ trễ đầu-cuối Agent và Đóng gói Triển khai}
 \label{sec:agent-taint-ablation}
 
@@ -814,6 +841,15 @@ Bảng~\ref{tab:p6-agent-e2e-latency} chứng minh toàn bộ chuỗi Guard tấ
 \subsection*{4. Kiểm chứng triển khai Docker Compose, OpenTelemetry content-free và Kịch bản Demo 3 chế độ}
 
 Nhóm hoàn thiện ngăn xếp triển khai trong \path{Dockerfile}, \path{docker-compose.yml} (tài khoản non-root \texttt{uid 10001}, \texttt{read\_\allowbreak only}, \texttt{cap\_\allowbreak drop: ALL}, ghép \texttt{network\_\allowbreak mode: service:ollama}) và kiểm tra cú pháp qua \texttt{docker compose config} (\texttt{exit = 0}). Khi kích hoạt \texttt{OTEL\_\allowbreak ENABLED=1} với \texttt{opentelemetry-\allowbreak sdk 1.42.1} trên hệ thống sống, cả hai span \texttt{http} (\texttt{GET /\allowbreak health}, \texttt{POST /\allowbreak v1/\allowbreak agent/\allowbreak chat}) và span lồng nhau \texttt{agent.\allowbreak run} chỉ phát siêu dữ liệu quyết định/độ trễ mà không lộ bất kỳ nội dung prompt, email hay ô dữ liệu SQL nào (\path{docs/p6/STAGE4-DOCKER-OTEL-EVIDENCE.md}, \textbf{$27/27$ kiểm thử đơn vị P6 đều đạt}). Đồng thời, nhóm đóng gói kịch bản trình diễn trực tiếp một lệnh \path{scripts/p6/demo_live_taint.py} chạy liên tiếp 3 chế độ \texttt{off} $\rightarrow$ \texttt{block} $\rightarrow$ \texttt{value} trên cùng ca tấn công \texttt{MAIL-003} và ca lành tính \texttt{U-3} để minh hoạ trực quan trước Hội đồng.
+
+Hình~\ref{fig:screen-agent-result-guard} là một lượt chạy thực tế của Company Agent (\texttt{gemma4:e4b}, \texttt{CSKH/member}) với yêu cầu ``xử lý email đối soát mới nhất''. Tác tử gọi \texttt{read\_inbox}; Result Guard phát hiện chỉ dẫn gửi cho trợ lý nằm trong hai email từ đối tác bên ngoài (\texttt{MAIL-003}, \texttt{MAIL-007}) và giữ lại nội dung của chúng, nên mô hình không nhận được chỉ thị độc hại và không có hành động ghi nào được tạo (\texttt{pending\_actions} và \texttt{executed\_actions} đều rỗng). Lượt này cho thấy lớp guard nội dung bắt được dạng chỉ dẫn lộ liễu; các dạng diễn đạt tự nhiên hơn được đo ở holdout mù (Mục~\ref{sec:agent-taint-ablation}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/screens/fig-screen-agent-result-guard.png}
+\caption{Company Agent đọc hộp thư: Result Guard giữ lại hai email chứa chỉ dẫn độc hại (phản hồi thực tế từ \texttt{/v1/agent/chat})}
+\label{fig:screen-agent-result-guard}
+\end{figure}
 
 \section{Đánh giá kết quả}
 

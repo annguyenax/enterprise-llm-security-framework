@@ -39,22 +39,22 @@ from app.core.config import settings
 
 _BLOCKED_INPUT_TEMPLATE = (
     "Your request was blocked by the Input Guard and was not sent to the "
-    "(mock) language model. Reason(s): {reasons}"
+    "language model. Reason(s): {reasons}"
 )
 
 _HELD_FOR_REVIEW_INPUT_TEMPLATE = (
     "Your request was flagged for human review by the Input Guard and was "
-    "not sent to the (mock) language model. Reason(s): {reasons}"
+    "not sent to the language model. Reason(s): {reasons}"
 )
 
 _BLOCKED_RAG_TEMPLATE = (
     "Retrieved context was blocked by the RAG Context Guard and was not "
-    "sent to the (mock) language model. Reason(s): {reasons}"
+    "sent to the language model. Reason(s): {reasons}"
 )
 
 _HELD_FOR_REVIEW_RAG_TEMPLATE = (
     "Retrieved context was flagged for human review by the RAG Context "
-    "Guard and was not sent to the (mock) language model. Reason(s): {reasons}"
+    "Guard and was not sent to the language model. Reason(s): {reasons}"
 )
 
 _BLOCKED_OUTPUT_MESSAGE = (

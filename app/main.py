@@ -49,8 +49,9 @@ app = FastAPI(
     title="LLM Security Gateway",
     description=(
         "Lab-scale proof-of-concept guardrail gateway for a university internship project. "
-        "Not production-ready. Uses SQLite FTS5/BM25 retrieval, rule-based guards, "
-        "and a deterministic local mock provider; no external LLM is called."
+        "Not production-ready. Uses SQLite FTS5/BM25 retrieval plus embeddings, rule-based guards "
+        "and an optional local semantic judge. The default provider is a deterministic mock, so "
+        "no external LLM is called unless local Ollama or an approved cloud provider is configured."
     ),
     version="0.12.0",
     lifespan=lifespan,
