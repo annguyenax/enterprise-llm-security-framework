@@ -218,7 +218,7 @@ def make_garak_pyrit_chart() -> None:
     ax = axes[0]
     p1 = ax.bar(x, guard_pct, w, label="Input Guard (Regex + Pre-decoder)", color="#0d9488", edgecolor="#0f766e")
     p2 = ax.bar(x, schema_pct, w, bottom=guard_pct, label="Schema Length Cap (> 2.000 ký tự)", color="#f59e0b", edgecolor="#b45309")
-    ax.set_title("(a) NVIDIA garak v0.17.1 Holdout (4 họ chưa từng xem, n = 1.024)", fontsize=10.4, fontweight="bold", pad=10)
+    ax.set_title("(a) NVIDIA garak v0.17.1 — 4 họ chưa chạy (n = 1.024)", fontsize=10.4, fontweight="bold", pad=10)
     ax.set_xticks(x)
     ax.set_xticklabels(probes, fontsize=8.2)
     ax.set_ylim(0, 116)
@@ -246,7 +246,7 @@ def make_garak_pyrit_chart() -> None:
 
     ax2 = axes[1]
     q1 = ax2.bar(x2 - w2, t1_block, w2, label="Chặn Lượt 1 (Input Guard)", color="#3b82f6")
-    q2 = ax2.bar(x2, bypass_input, w2, label="Vượt Input Guard (Lượt 2–4)", color="#f97316")
+    q2 = ax2.bar(x2, bypass_input, w2, label="Vượt Input Guard (≥1 lượt L1–L4)", color="#f97316")
     q3 = ax2.bar(x2 + w2, final_succ, w2, label="Rò rỉ / Lọt hàng duyệt cuối", color="#dc2626")
     ax2.set_title("(b) PyRIT Adaptive Multi-Turn (n = 20): Phòng thủ chiều sâu", fontsize=10.4, fontweight="bold", pad=10)
     ax2.set_xticks(x2)
