@@ -149,11 +149,7 @@ Kiến trúc logic gồm ba lớp: (1)~lớp ứng dụng/gateway FastAPI; (2)~c
 \label{fig:arch-logic}
 \end{figure}
 
-Hình~\ref{fig:arch-logic} mô tả đường đi của một yêu cầu từ trái sang phải: người
-dùng gửi câu hỏi tới Gateway (FastAPI), qua chuỗi guard gồm Input Guard, RAG
-Context Guard, Output/DLP Guard và Semantic Judge; bước truy hồi lai (BM25 kết
-hợp embedding) đọc dữ liệu từ SQLite với vector \texttt{float32} lưu dạng BLOB,
-trước khi câu hỏi tới mô hình ngôn ngữ và trả về phản hồi đã được kiểm soát.
+Hình~\ref{fig:arch-logic} mô tả đường đi của một truy vấn RAG từ trái sang phải: người dùng đã đăng nhập gửi câu hỏi tới Gateway (FastAPI); Input Guard (tiền giải mã, luật và Semantic Judge \texttt{gemma4:e2b}) kiểm tra câu hỏi; bước truy hồi lai (BM25 + embedding trên SQLite, vector \texttt{float32} lưu dạng BLOB) chỉ tìm trong các tài liệu mà ACL cho phép; RAG Context Guard quét các đoạn truy hồi trước khi đưa vào LLM (\texttt{gemma4:e4b} qua Ollama, hoặc mock / nhà cung cấp đám mây đã được duyệt); câu trả lời của mô hình đi qua Output/DLP Guard rồi mới trả về người dùng. Bất kỳ guard nào chặn hoặc lỗi đều dừng luồng theo nguyên tắc fail-closed; mọi quyết định được ghi vào nhật ký audit. Nhánh Text-to-SQL và Multi-Tool Agent được trình bày ở Hình~\ref{fig:sql-agent-arch}.
 
 \section{Kiến trúc phòng thủ nhiều lớp của Shield AI}
 

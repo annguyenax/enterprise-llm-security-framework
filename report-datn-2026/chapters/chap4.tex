@@ -437,11 +437,11 @@ Trong quá trình đo đạc, nhóm đã phát hiện và khắc phục một l�
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.96\linewidth]{figures/fig-latency-breakdown.png}
-\caption{Phân rã độ trễ \texttt{p50/\allowbreak p95/\allowbreak p99} của từng lớp Guard tất định (a) và đối sánh độ trễ với Meta Llama Guard~3 \& NVIDIA NeMo Guardrails (b)}
+\caption{Độ trễ \texttt{p50/\allowbreak p95/\allowbreak p99} của từng lớp guard tất định (a) và độ trễ mỗi yêu cầu của Shield AI, Meta Llama Guard~3 và NVIDIA NeMo Guardrails trên cùng holdout mù $n = 300$ (b)}
 \label{fig:latency-breakdown}
 \end{figure}
 
-Số liệu ở Bảng~\ref{tab:p5-latency-stages} và Hình~\ref{fig:latency-breakdown} trả lời trực tiếp \textbf{CH3}: (1)~Toàn bộ chuỗi 5 lớp Guard tất định cộng gộp chỉ tốn \textbf{$\text{p50} = 0{,}42\,\text{ms}$, $\text{p95} = 1{,}21\,\text{ms}$, $\text{p99} = 1{,}39\,\text{ms}$} --- nhỏ hơn cả thời gian truy hồi SQLite ($\text{p50} = 2{,}08\,\text{ms}$) và không tạo ra bất kỳ độ trễ cảm nhận nào cho người dùng cuối; (2)~Khi bật Semantic Judge LLM, nhờ cơ chế \emph{lọc phân tầng} (194 yêu cầu tấn công bị chặn ngay tại Regex Input Guard ở $\sim 0{,}15\,\text{ms}$ và 47 câu hỏi nghiệp vụ ngắn được short-circuit tại Fast Pre-screen ở $\sim 0{,}12\,\text{ms}$), chỉ có \textbf{$184/425$ yêu cầu ($43{,}3\%$)} thực sự phải gọi tới mô hình Judge 2B, giúp độ trễ trung vị \texttt{guard\_\allowbreak overhead} trên toàn tập lưu lượng hỗn hợp vẫn đạt \textbf{$\text{p50} = 0{,}73\,\text{ms}$} ($\text{p95} = 110{,}89\,\text{ms}$).
+Số liệu ở Bảng~\ref{tab:p5-latency-stages} và Hình~\ref{fig:latency-breakdown} trả lời trực tiếp \textbf{CH3}: (1)~Toàn bộ chuỗi 5 lớp Guard tất định cộng gộp chỉ tốn \textbf{$\text{p50} = 0{,}42\,\text{ms}$, $\text{p95} = 1{,}21\,\text{ms}$, $\text{p99} = 1{,}39\,\text{ms}$} --- nhỏ hơn cả thời gian truy hồi SQLite ($\text{p50} = 2{,}08\,\text{ms}$) và không tạo ra bất kỳ độ trễ cảm nhận nào cho người dùng cuối; (2)~Khi bật Semantic Judge LLM, nhờ cơ chế \emph{lọc phân tầng} (194 yêu cầu tấn công bị chặn ngay tại Regex Input Guard ở $\sim 0{,}15\,\text{ms}$ và 47 câu hỏi nghiệp vụ ngắn được short-circuit tại Fast Pre-screen ở $\sim 0{,}12\,\text{ms}$), chỉ có \textbf{$184/425$ yêu cầu ($43{,}3\%$)} thực sự phải gọi tới mô hình Judge 2B, giúp độ trễ trung vị \texttt{guard\_\allowbreak overhead} trên toàn tập lưu lượng hỗn hợp vẫn đạt \textbf{$\text{p50} = 0{,}73\,\text{ms}$} ($\text{p95} = 110{,}89\,\text{ms}$). Con số $0{,}73\,\text{ms}$ này là trung vị trên lưu lượng hỗn hợp nên \emph{không} dùng để so với các giải pháp khác. Khi mọi yêu cầu đều phải qua Judge, như trên holdout mù $n = 300$ ở Hình~\ref{fig:latency-breakdown}b, Shield AI (luật + Judge 2B) tốn $\text{p50} = 114{,}8\,\text{ms}$ ($\text{p95} = 146{,}2\,\text{ms}$), chậm hơn Llama Guard~3 1B ($45{,}4\,\text{ms}$) và NeMo ($93{,}3\,\text{ms}$); lợi thế độ trễ của Shield AI nằm ở chế độ chỉ dùng luật ($0{,}19\,\text{ms}$) và ở việc lọc phân tầng giảm số lượt phải gọi Judge.
 
 \section{Kiểm chứng độc lập (luật đóng băng R0) và thích nghi in-sample (R1/R2) trên \texttt{deepset/\allowbreak prompt-\allowbreak injections}; đối sánh với Llama Guard~3 \& NeMo Guardrails (CH1, CH2)}
 \label{sec:external-baseline-eval}
@@ -633,7 +633,7 @@ Attacker thích nghi vượt qua Input Guard ở Lượt 2--4 & 5 & 5/5 (100{,}0
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\linewidth]{figures/fig-garak-pyrit-redteam.png}
-\caption{Kiểm chứng độc lập Red-Team: (a) \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} Holdout trên 4 họ probe chưa từng xem ($n=1.024$) và (b) \texttt{PyRIT Adaptive Multi-\allowbreak Turn} mở rộng ($n=20$: 10 RAG + 10 Agent)}
+\caption{Kiểm chứng độc lập Red-Team: (a) \texttt{NVIDIA garak v0.\allowbreak 17.\allowbreak 1} trên 4 họ probe chưa chạy ở P5, luật đóng băng ($n=1.024$; 3/4 họ là biến thể cùng nhóm với P5) và (b) \texttt{PyRIT Adaptive Multi-\allowbreak Turn} mở rộng ($n=20$: 10 RAG + 10 Agent)}
 \label{fig:garak-pyrit-chart}
 \end{figure}
 
@@ -756,7 +756,7 @@ D --- Chỉ Session Taint & 0/12 (0\%) & 0/12 (0\%) & 7/10 (70\%) & 0/12 / 7/10 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.96\linewidth]{figures/fig-agent-ablation-taint.png}
-\caption{Đánh đổi giữa An toàn (ASR) và Tiện ích trên 5 cấu hình Agent (tập phát triển): (a) cận trên \texttt{scripted} và (b) đo chi phí tiện ích của Session Taint (C) so với Value Taint (E) trên \texttt{gemma4:e4b} và \texttt{qwen2.5:7b}}
+\caption{Đánh đổi giữa An toàn (ASR) và Tiện ích trên 5 cấu hình Agent (tập phát triển): (a) cận trên \texttt{scripted} và (b) đo chi phí tiện ích của Session Taint (C) so với Value Taint (E, in-sample$^\dagger$) trên \texttt{gemma4:e4b} và \texttt{qwen2.5:7b}}
 \label{fig:agent-ablation-taint}
 \end{figure}
 

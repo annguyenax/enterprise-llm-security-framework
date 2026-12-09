@@ -95,16 +95,12 @@ Lakera Guard~\cite{lakera_guard} & Xác suất (API SaaS 2 tầng) & Cloud SaaS 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.68\linewidth]{figures/fig-threat-model.png}
-\caption{Mô hình mối đe doạ: ba bề mặt tấn công và guard phòng vệ tương ứng}
+\includegraphics[width=0.96\linewidth]{figures/fig-threat-model.png}
+\caption{Mô hình mối đe doạ: bốn bề mặt tấn công, mã OWASP LLM Top 10 (2025) và lớp phòng vệ tương ứng}
 \label{fig:threat-model}
 \end{figure}
 
-Hình~\ref{fig:threat-model} ánh xạ ba bề mặt tấn công của hệ thống RAG/LLM sang
-lớp guard xử lý và mục tương ứng trong OWASP LLM Top 10: đầu vào người dùng
-(prompt injection, jailbreak --- LLM01) do Input Guard xử lý; tài liệu truy hồi
-(data poisoning, chỉ thị ẩn --- LLM04) do RAG Context Guard xử lý; và đầu ra mô
-hình (rò rỉ khoá, PII --- LLM02) do Output/DLP Guard xử lý.
+Hình~\ref{fig:threat-model} ánh xạ bốn bề mặt tấn công của hệ thống (khớp với phần Mở đầu) sang mã OWASP LLM Top 10 (2025) và lớp phòng vệ tương ứng: (1)~đầu vào người dùng (prompt injection, jailbreak, payload mã hoá --- LLM01) do Input Guard với tiền giải mã và Semantic Judge xử lý; (2)~dữ liệu được đưa vào ngữ cảnh như tài liệu truy hồi, email từ bên ngoài, ô văn bản trong CSDL (chỉ dẫn ẩn, đầu độc dữ liệu --- LLM01, LLM04) do kiểm soát truy cập trước truy hồi, RAG Context Guard, Result Guard và cơ chế đánh dấu nguồn không tin cậy (taint) xử lý; (3)~hành động do mô hình sinh ra, gồm câu SQL và lời gọi công cụ (xử lý đầu ra không an toàn, quyền tác tử quá mức --- LLM05, LLM06) do SQL Guard, danh sách công cụ cho phép, Value Taint và hàng chờ phê duyệt xử lý; (4)~đầu ra mô hình (rò rỉ khoá, PII --- LLM02) do Output/DLP Guard xử lý.
 
 \section{Kết luận chương}
 
