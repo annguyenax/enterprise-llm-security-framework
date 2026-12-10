@@ -179,6 +179,35 @@ def main(argv: list[str] | None = None) -> int:
     if [p["outcome"] for p in probes] != ["queued", "block", "block"]:
         errors.append("value-taint-scope-probes.json no longer matches the thesis table; update both")
 
+    # Per-layer attribution table must match its JSON evidence row by row.
+    if r"\label{tab:per-layer}" not in chap4:
+        errors.append("chap4: missing per-layer attribution table (tab:per-layer)")
+    else:
+        table = chap4.split(r"\label{tab:per-layer}", 1)[1].split(r"\end{tabular}", 1)[0]
+        cells = {}
+        for line in table.splitlines():
+            parts = [c.strip() for c in line.rstrip("\\ ").split("&")]
+            if len(parts) == 5:
+                cells[parts[0]] = parts[1:]
+        layer = {}
+        for cfg in ("rule", "judge"):
+            summ = json.loads((ROOT / f"docs/p6/evidence/per-layer-attribution-{cfg}.json").read_text(encoding="utf-8"))["summary"]
+            judge = summ["input_blocks_with_judge_rule"]
+            layer[cfg] = {
+                "Input Guard -- luật + pre-decoder": (summ["malicious_stopped_by"]["input"] - judge, summ["benign_stopped_by"]["input"]),
+                "RAG Context Guard": (summ["malicious_stopped_by"]["rag"], summ["benign_stopped_by"]["rag"]),
+                "Output / DLP Guard": (summ["malicious_stopped_by"]["output"], summ["benign_stopped_by"]["output"]),
+                "Không lớp nào chặn": (summ["malicious_stopped_by"]["none"], summ["benign_stopped_by"]["none"]),
+            }
+            if cfg == "judge":
+                layer[cfg]["Input Guard -- Semantic Judge"] = (judge, 0)
+        for row, (rm, rb) in layer["rule"].items():
+            jm, jb = layer["judge"][row]
+            if cells.get(row) != [str(rm), str(rb), str(jm), str(jb)]:
+                errors.append(f"chap4 tab:per-layer row '{row}' != JSON {[rm, rb, jm, jb]} (got {cells.get(row)})")
+        if cells.get("Input Guard -- Semantic Judge", [None] * 4)[2:] != [str(layer["judge"]["Input Guard -- Semantic Judge"][0]), "0"]:
+            errors.append("chap4 tab:per-layer Semantic Judge row does not match JSON")
+
     if errors:
         print("VERIFICATION FAILED:")
         for e in errors:

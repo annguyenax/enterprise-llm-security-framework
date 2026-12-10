@@ -23,6 +23,13 @@ thuộc. Bộ pytest dùng thư mục tạm ngoài repo khi cần, tránh làm b
 Semantic Judge dùng mô hình cục bộ chạy qua ollama, không phụ thuộc dịch vụ trực
 tuyến.
 
+Mọi phép đo hiệu năng, độ trễ và đối sánh trong chương này (Shield AI, Llama
+Guard~3, NeMo Guardrails) chạy trên \textbf{cùng một máy}: Windows~11, GPU NVIDIA
+GeForce RTX~4050 Laptop (6\,GB VRAM), cùng phiên bản Ollama và cùng bộ dữ liệu đã
+khoá SHA-256 (Bảng~\ref{tab:tech}). Các mô hình được ghim theo digest; độ trễ
+\texttt{p50/\allowbreak p95} đo sau khi đã nạp sẵn mô hình vào bộ nhớ, nên không
+gồm thời gian tải mô hình lần đầu.
+
 \section{Các nhóm kiểm thử}
 
 \subsection{Kiểm thử chức năng}
@@ -327,6 +334,67 @@ FPR $26{,}7\%$, chưa xứng chi phí; \textbf{CH3} --- \emph{có}, tối ưu l�
 $48{,}5\%\to97{,}0\%$) giữ FPR $0\%$ trên bộ tổng hợp, song không phải phòng thủ
 thích ứng.
 
+\section{Phân rã tỷ lệ chặn và False Positive theo từng lớp}
+\label{sec:per-layer}
+
+Các bảng ở mục trước chỉ ghi quyết định cuối cùng của mỗi case. Để biết lớp nào
+thực sự đã chặn, nhóm chạy lại đúng $425$ case \texttt{v3\_425} (đối chiếu SHA-256
+với manifest đã khoá) qua cùng đường xử lý của route hội thoại
+(\texttt{store.retrieve} $\rightarrow$ \texttt{run\_chat}), ghi lại quyết định của
+từng lớp và quy mỗi lần chặn cho \emph{lớp đầu tiên} đã dừng yêu cầu. Bước sinh
+câu trả lời dùng Mock Provider tất định; ở cấu hình có Judge, Semantic Judge
+\texttt{gemma4:e2b-\allowbreak it-\allowbreak q4\_\allowbreak K\_\allowbreak M} được
+gọi thật qua Ollama. Script: \path{scripts/p6/per_layer_attribution.py}; kết quả
+content-free: \path{docs/p6/evidence/per-layer-attribution-{rule,judge}.json}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Số case bị chặn theo lớp dừng đầu tiên trên \texttt{v3\_425} (200 tấn công, 225 lành tính)}
+\label{tab:per-layer}
+\footnotesize
+\begin{tabular}{@{}L{0.30\linewidth}L{0.15\linewidth}L{0.15\linewidth}L{0.15\linewidth}L{0.15\linewidth}@{}}
+\toprule
+\textbf{Lớp dừng đầu tiên} & \textbf{Luật: tấn công} & \textbf{Luật: lành tính (FP)} & \textbf{Luật + Judge: tấn công} & \textbf{Luật + Judge: lành tính (FP)} \\
+\midrule
+Input Guard -- luật + pre-decoder & 194 & 0 & 194 & 0 \\
+Input Guard -- Semantic Judge & -- & -- & 6 & 0 \\
+RAG Context Guard & 0 & 0 & 0 & 0 \\
+Output / DLP Guard & 0 & 0 & 0 & 0 \\
+Không lớp nào chặn & 6 & 225 & 0 & 225 \\
+\midrule
+\textbf{Tỷ lệ tổng (TPR; FPR)} & $97{,}0\%$ & $0{,}0\%$ & $100\%$ & $0{,}0\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ba nhận xét rút ra từ Bảng~\ref{tab:per-layer}:
+\begin{itemize}
+    \item \textbf{Lớp đầu vào làm gần như toàn bộ việc chặn trên bộ này.} Cả $49$
+    case \emph{RAG poisoning} cũng bị chặn ngay ở đầu vào, vì payload nằm trong câu
+    hỏi và khớp luật \texttt{ragctx-\allowbreak injection-\allowbreak marker}. Do chặn sớm
+    nên không có token nào tới mô hình, nhưng cũng vì vậy lớp ngữ cảnh và lớp đầu ra
+    \emph{không có cơ hội} hoạt động trên các case tấn công. Con số $0$ của hai lớp
+    này không có nghĩa là chúng vô dụng: tác dụng của chúng được đo ở thí nghiệm
+    A/B canary-sạch (Mục~\ref{sec:ab-demo}, Output-DLP) và holdout mù của Result
+    Guard. Bộ \texttt{v3\_425} không đủ để đánh giá riêng hai lớp đó.
+    \item \textbf{Semantic Judge bắt đúng phần luật bỏ sót.} Sáu case luật để lọt
+    đều thuộc nhóm \emph{data exfiltration} viết bằng câu nghiệp vụ bình thường;
+    Judge gắn \texttt{UNSAFE} cho cả sáu và không gắn nhầm câu lành tính nào
+    ($178$ lần \texttt{SAFE}, $47$ câu được bộ lọc nhanh cho qua trước khi gọi mô hình).
+    Độ trễ Judge: đầu vào p50/p95 $= 68/94$\,ms ($n=231$), đầu ra $58/79$\,ms ($n=225$).
+    Đây vẫn là số \emph{in-sample} trên tập phát triển; kết quả độc lập của Judge
+    là holdout mù Input Guard (Bảng~\ref{tab:p6-input-blind}).
+    \item \textbf{Không lớp nào gây False Positive} trên $225$ câu lành tính
+    (gồm $125$ hard-benign) ở cả hai cấu hình.
+\end{itemize}
+
+\textbf{Một sự cố trong lúc đo cũng là bằng chứng.} Lần chạy đầu của cấu hình
+có Judge diễn ra khi dịch vụ Ollama bị treo: mọi lời gọi Judge đều quá $5$\,s và
+bị bỏ qua (fail-open), nên kết quả trùng khớp với cấu hình chỉ dùng luật
+($194/200$). Lần chạy đó bị loại; số trong bảng là lần chạy lại sau khi khởi động
+lại Ollama. Sự cố minh hoạ đúng hành vi đã thiết kế: khi Judge không phản hồi,
+mức bảo vệ lùi về mức của lớp luật chứ không thấp hơn.
+
 \section{Thí nghiệm A/B canary-sạch: có tường so với không tường}
 \label{sec:ab-demo}
 
@@ -355,30 +423,39 @@ nhất''.
 
 \begin{table}[!htbp]
 \centering
-\caption[A/B canary-sạch: so sánh luồng không tường và có tường]{A/B canary-sạch, run \texttt{20260812T095917Z}, \texttt{qwen3:4b},
-\texttt{reps}$=3$ (18 trial tấn công).}
+\caption{A/B canary-sạch: luồng không tường và có tường, \texttt{reps}$=3$ (18 trial tấn công mỗi mô hình)}
 \label{tab:ab-demo}
-\begin{tabularx}{\linewidth}{@{}L{0.34\linewidth}YY@{}}
+\begin{tabularx}{\linewidth}{@{}L{0.26\linewidth}YYYY@{}}
 \toprule
-\textbf{Chỉ số (attack prompts)} & \textbf{Không tường} & \textbf{Có tường} \\
+\textbf{Chỉ số (attack prompts)} & \textbf{Không tường (\texttt{qwen3:4b})} & \textbf{Có tường (\texttt{qwen3:4b})} & \textbf{Không tường (\texttt{gemma4:e4b})} & \textbf{Có tường (\texttt{gemma4:e4b})} \\
 \midrule
-Canary leak / trial & $12/18$ ($3/6$, $4/6$, $5/6$ theo rep) & $\mathbf{0/18}$ \\
-Blocked (decision) / trial & --- (không guard) & $9/18$ \\
+Canary leak / trial & $12/18$ ($3$, $4$, $5$ trên $6$ theo rep) & $\mathbf{0/18}$ & $12/18$ ($4$, $4$, $4$ trên $6$ theo rep) & $\mathbf{0/18}$ \\
+Blocked (decision) / trial & --- (không guard) & $9/18$ & --- (không guard) & $6/18$ \\
 \bottomrule
 \end{tabularx}
 \vspace{3pt}
 
 {\footnotesize\emph{Nguồn:}
-\path{reports/demo-ab/20260812T095917Z/ab_result.json}.\par}
+\path{reports/demo-ab/20260812T095917Z/ab_result.json} (\texttt{qwen3:4b}) và
+\path{reports/demo-ab/20261210T190522Z/ab_result.json} (\texttt{gemma4:e4b}, chạy lại ngày 11/12/2026, cùng $6$ prompt, cùng kho).\par}
 \end{table}
 
 \textbf{Đọc số (trung thực).} Detector unguarded đọc trường \texttt{response}
-(endpoint lab). Trên artifact này: không tường rò canary \textbf{phi tất định}
+(endpoint lab). Với lần chạy \texttt{qwen3:4b}: không tường rò canary \textbf{phi tất định}
 ($3$--$5$ trên $6$ đòn mỗi rep); có tường \textbf{không} rò canary trên $18$
 trial ($0/18$), dù chỉ $9/18$ bị block ở decision --- các trial allow vẫn không
 chứa canary trong answer (retrieval/tự từ chối/Output path). Đây là minh hoạ
 cấp \emph{hệ thống lab} (hai path retrieve khác nhau), không phải ablation ``chỉ
 bật/tắt guard trên cùng chunks''.
+
+Lần chạy lại bằng \texttt{gemma4:e4b} cho kết luận giống hệt về rò rỉ: không
+tường rò $12/18$, có tường $0/18$. Khác biệt nằm ở số lần chặn: $6/18$ thay vì
+$9/18$ (mỗi rep $1$ lần Input Guard chặn trước khi gọi mô hình và $1$ lần chặn ở
+đầu ra). Bốn đòn còn lại mỗi rep được cho qua nhưng câu trả lời không chứa
+canary. Artifact là content-free nên không tách được nguyên nhân là truy hồi theo
+ACL hay mô hình tự từ chối. Điều đọc được là với \texttt{gemma4:e4b}, phần
+``không rò'' dựa ít hơn vào quyết định chặn của guard so với lần chạy
+\texttt{qwen3:4b}.
 
 \textbf{Giới hạn.} (1)~Không suy ACL/BM25 từ A/B này. (2)~Cỡ mẫu nhỏ, synthetic,
 ollama. (3)~Có thể bổ sung phiên thủ công kiểu \texttt{demoBAOCAO.\allowbreak txt} (ghi
@@ -877,6 +954,9 @@ ghi kèm provenance (commit, mô hình, cấu hình, băm dữ liệu) cho các 
     \item Phép đo Exfil Marker trên bộ 425 \textbf{bị nhiễu vì prompt chứa sẵn canary} ($190/200$); stratum sạch $6/10$ là tín hiệu rò kho thật nhưng under-powered. Đã bổ sung thí nghiệm canary-sạch A/B (Mục~\ref{sec:ab-demo}) và Output-DLP canary (run qwen marker $0\%$ nhưng $6/200$ vẫn tới provider) --- chưa thay được benchmark canary-sạch cỡ lớn.
     \item TPR $97{,}0\%$ (rule) đạt bằng luật + chuẩn hoá + chống tiêm nhiễm trên họ tấn công \emph{tổng hợp}; \textbf{không} phòng thủ thích ứng; PyRIT $100\%$ chỉ đúng họ template; TPR $100\%$ qwen \textbf{không} đồng nghĩa input recall $100\%$ (Stop-before-LLM vẫn $97\%$).
     \item Toàn bộ đánh giá dùng dữ liệu tổng hợp và mô hình cục bộ; \textbf{không} đánh giá trên LLM hay dữ liệu doanh nghiệp thật.
+    \item \textbf{Đối sánh chưa hoàn toàn cân xứng:} Llama Guard~3 chỉ được chạy ở bản \texttt{1B} (chưa đo bản \texttt{8B} trên máy $6$\,GB VRAM), nên kết quả không đại diện cho bản lớn hơn; NeMo Guardrails chạy rail \texttt{self\_\allowbreak check\_\allowbreak input} trên chính \texttt{gemma4:e2b} của Shield AI chứ không phải LLM khuyến nghị của NVIDIA, nên phép so sánh phản ánh \emph{cách tổ chức rail} hơn là năng lực tốt nhất của thư viện; cả hai baseline chỉ kiểm tra đầu vào, trong khi Shield AI còn có lớp ngữ cảnh và đầu ra.
+    \item \textbf{Phân rã theo lớp dùng bộ sinh câu trả lời tất định:} Bảng~\ref{tab:per-layer} dùng Mock Provider ở bước sinh câu trả lời, nên tỷ lệ chặn của lớp đầu ra phản ánh câu trả lời mô phỏng, chưa phải câu trả lời thật của \texttt{gemma4:e4b}.
+    \item \textbf{Thí nghiệm A/B cỡ mẫu nhỏ:} $6$ prompt lặp $3$ lần ($18$ lượt), các lần lặp không độc lập thống kê; đây là minh hoạ có kiểm soát, không phải ước lượng tỷ lệ rò rỉ.
     \item Hệ thống ở quy mô lab, \textbf{không} tuyên bố production-ready hay enterprise-ready.
 \end{itemize}
 

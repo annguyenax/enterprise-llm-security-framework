@@ -120,6 +120,29 @@ dùng hạt giống ngẫu nhiên cố định, Mock Provider tất định và 
 artifact dữ liệu. Nhờ đó, cùng một commit mã nguồn và cùng bộ dữ liệu luôn cho ra
 cùng số liệu.
 
+\subsection{Quy trình tách và khoá tập đánh giá}
+Để tránh đánh giá khép kín, dữ liệu kiểm thử được chia thành ba vai trò, và mỗi
+con số trong Chương~\ref{ch:kiem-thu} đều được gắn nhãn theo vai trò của tập đã sinh ra nó:
+\begin{enumerate}
+    \item \textbf{Tập phát triển} (bộ tổng hợp \texttt{v3\_425} và $22$ kịch bản
+    Agent): dùng để tinh chỉnh luật. Kết quả trên các tập này là \emph{in-sample}
+    và chỉ dùng để chẩn đoán, không dùng để khẳng định khả năng khái quát.
+    \item \textbf{Kiểm chứng độc lập với luật đóng băng}: bộ luật R0 của giai
+    đoạn thực tập được giữ nguyên rồi chạy trên bộ công khai
+    \texttt{deepset/\allowbreak prompt-\allowbreak injections}. Các vòng thích nghi
+    sau đó (R1/R2) đã xem lỗi trên bộ này nên được đánh dấu in-sample.
+    \item \textbf{Holdout mù chạy một lần}: trước khi soạn dữ liệu, nhóm khoá
+    SHA-256 các tệp mã quyết định vào \texttt{freeze-manifest.json}; dữ liệu do một
+    tác giả cách ly (Codex CLI, thư mục rỗng, chỉ đọc) soạn mà không xem mã nguồn;
+    lần chạy duy nhất ghi biên lai, và script từ chối chạy lại hoặc chạy khi mã
+    đã đổi. Ba tập: Input Guard ($n=300$), Result Guard ($n=60$), Agent Value
+    Taint ($n=20$).
+\end{enumerate}
+Cần nói rõ thứ tự thời gian: các holdout mù được lập \emph{sau} các vòng tinh
+chỉnh trên tập phát triển, không phải được tách ra ngay từ đầu dự án. Điều mà quy
+trình bảo đảm là không luật nào được chỉnh sau khi nhìn thấy holdout, và mã quyết
+định tại thời điểm chạy trùng khớp với mã đã khoá.
+
 \subsection{Tính xác định}
 Với cấu hình rule-based, cùng một đầu vào luôn cho cùng một quyết định, không phụ
 thuộc thời điểm chạy. Tính xác định này giúp giải thích được hành vi của tường và
@@ -254,6 +277,14 @@ Mọi lỗi trong đường xử lý được ánh xạ về quyết định an 
 hoặc gặp lỗi phân tích, hệ thống fail-closed (giữ lại câu trả lời) thay vì mặc
 định cho qua. Lỗi hệ thống bất ngờ được bọc ở biên công khai, không in nội dung
 nhạy cảm hay traceback ra kênh công khai.
+
+Có một ngoại lệ có chủ đích: \textbf{Semantic Judge là lớp tuỳ chọn và
+fail-open}. Khi Ollama quá thời gian chờ (mặc định $5$\,s) hoặc lỗi, Judge trả
+\texttt{allow} kèm mã \texttt{sem-llm-skipped}, và quyết định rơi về lớp luật
+tất định đứng trước. Thiết kế này ưu tiên tính sẵn sàng: Judge chỉ \emph{bổ sung}
+khả năng chặn, không bao giờ là điều kiện để cho qua. Hệ quả là khi dịch vụ mô
+hình gặp sự cố, mức bảo vệ lùi về đúng mức của cấu hình chỉ dùng luật
+(Mục~\ref{sec:per-layer}).
 
 \section{Kết luận chương}
 

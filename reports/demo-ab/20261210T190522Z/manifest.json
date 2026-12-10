@@ -1,0 +1,11 @@
+{
+  "schema": "demo-ab-manifest-v1",
+  "run_id": "20261210T190522Z",
+  "files": [
+    {
+      "path": "ab_result.json",
+      "sha256": "9dbd2a65f67b11abd3650e6398cc0c263ddb223852bbabe50bade859a575db16",
+      "bytes": 12178
+    }
+  ]
+}
