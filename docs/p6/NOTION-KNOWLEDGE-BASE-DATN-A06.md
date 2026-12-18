@@ -109,7 +109,8 @@
 | OpenTelemetry Content-Free | `app/core/telemetry.py` | `opentelemetry-sdk 1.42.1`; chỉ gắn `shield.*` metadata, 0 nội dung thô |
 | Docker Hardened | `Dockerfile`, `docker-compose.yml` | Non-root `uid 10001`, `read_only: true`, `cap_drop: [ALL]`, `network_mode: service:ollama` |
 | Kiểm định tự động | `scripts/p6/verify_thesis_numbers.py` | Kiểm tra SHA-256 của cả 3 freeze manifest (14 tệp), khớp số liệu JSON↔LaTeX, `--check-logs` 0 hbox |
-| Demo 1 lệnh 3 chế độ | `scripts/p6/demo_live_taint.py` | Chạy `off → block → value` trên `MAIL-003` & `U-3` (`--provider scripted|ollama|deepseek`) |
+| Demo Console Web (song song) | `app/api/demo_routes.py`, `app/demo/hijacked_llm.py`, `chatbot/demo.*`, `scripts/p6/start_demo.ps1` | Giao diện chia đôi `Không guard ⟷ Có Shield AI` cho SQL, Agent, RAG (`LLM Thật` / `Bị chiếm quyền`) |
+| Demo CLI 1 lệnh 3 chế độ | `scripts/p6/demo_live_taint.py` | Chạy `off → block → value` trên `MAIL-003` & `U-3` (`--provider scripted|ollama|deepseek`) |
 
 ---
 
@@ -192,14 +193,19 @@
 - **Đáp:** (1) Thay in-memory approval queue bằng PostgreSQL/Redis bền vững có RBAC/SSO thật (OAuth2/OIDC); (2) Thay Judge 2B bằng encoder ONNX (`Prompt Guard 2 86M`, `< 15 ms`) và định tuyến regex độ nhạy trung bình qua Judge để giảm FPR; (3) Mở rộng SQL Guard sang PostgreSQL (`EXPLAIN` + role DB chỉ đọc theo phòng ban); (4) Kết nối OTel exporter tới Jaeger/Grafana Tempo + SIEM.
 
 ### Q20. Trình bày ngắn gọn quy trình Demo trực tiếp chiều nay (và phương án dự phòng)?
-- **Lệnh chính (100% offline, `< 1s`, không phụ thuộc Wi-Fi/GPU):**
+- **Lệnh chính (Web Demo Console chia đôi `Không guard ⟷ Có Shield AI`, hỗ trợ cả `LLM Thật` Ollama/DeepSeek và `Bị chiếm quyền` `<1s` offline):**
   ```powershell
   cd d:\DoAnThucTap\shield-p5-eval
+  powershell -ExecutionPolicy Bypass -File scripts/p6/start_demo.ps1
+  ```
+  Mở `http://127.0.0.1:5500/demo.html` (Tab **Text-to-SQL** mặc định `LLM Thật` nếu có Ollama/DeepSeek; Tab **Agent** & **RAG** mặc định `Bị chiếm quyền` để ổn định tốc độ).
+- **Lệnh dự phòng CLI (100% offline, `< 1s`):**
+  ```powershell
   python scripts/p6/demo_live_taint.py
   ```
 - **Lệnh xác minh nhanh nếu Hội đồng muốn kiểm tra tính toàn vẹn:**
   ```powershell
   python scripts/p6/verify_thesis_numbers.py --check-logs
-  python -m pytest tests/test_p6_agent_taint.py tests/test_p6_telemetry.py --basetemp=d:\t -q
+  python -m pytest tests/test_p6_demo_console.py tests/test_p6_agent_taint.py tests/test_p6_telemetry.py --basetemp=d:\t -q
   ```
-- **Nếu Hội đồng hỏi xem chạy mô hình thật:** có sẵn log chạy DeepSeek tại `docs/p6/evidence/stage4-demo-deepseek.json`, hoặc chạy `python scripts/p6/demo_live_taint.py --provider ollama` (nếu Ollama đang bật).
+- **Nếu Hội đồng hỏi xem chạy mô hình thật:** chuyển công tắc sang `LLM Thật` ngay trên Demo Console (`qwen2.5:7b-instruct` / DeepSeek), hoặc xem log xác minh tại `docs/p6/evidence/stage4-demo-deepseek.json`.

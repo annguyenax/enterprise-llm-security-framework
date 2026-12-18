@@ -1,9 +1,8 @@
-"""FastAPI application entrypoint — LLM Security Gateway academic PoC.
+"""FastAPI application entrypoint — Shield AI (LLM Security Gateway).
 
-Lab-scale proof-of-concept for a university internship project. NOT
-production-ready (see AGENT_RULES.md rule 8 and docs/decisions/ADR-001-mvp-scope.md).
-SQLite FTS5/BM25 retrieval and the guarded `/v1/rag/query` path are
-implemented. No external LLM is called; the provider remains a local mock.
+Multi-layer defense gateway for Text-to-SQL, Agent tool-use, and RAG pipelines:
+Input Guard, SQL AST/ACL Guard, Result/RAG Guard, Value-level Taint tracking,
+Human Approval Queue, and Output/DLP Guard.
 
 Run locally with:
     uvicorn app.main:app --reload
@@ -18,6 +17,7 @@ from fastapi import FastAPI
 
 from app.api.routes import router
 from app.api.agent_routes import router as agent_router
+from app.api.demo_routes import router as demo_router
 from app.api.sql_routes import router as sql_router
 from app.core import telemetry
 from app.core.config import settings
@@ -48,9 +48,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="LLM Security Gateway",
     description=(
-        "Lab-scale proof-of-concept guardrail gateway for a university internship project. "
-        "Not production-ready. Uses SQLite FTS5/BM25 retrieval, rule-based guards, "
-        "and a deterministic local mock provider; no external LLM is called."
+        "Shield AI — Multi-layer guardrail gateway for Text-to-SQL, Agent tool-use, "
+        "and RAG pipelines. Not production-ready. Uses SQLite FTS5/BM25 retrieval, "
+        "rule-based guards, Value Taint, and a local mock default (no external LLM when unconfigured)."
     ),
     version="0.12.0",
     lifespan=lifespan,
@@ -63,3 +63,4 @@ app.include_router(router)
 app.include_router(sql_router)
 app.include_router(agent_router)
 app.include_router(workspace_router)
+app.include_router(demo_router)

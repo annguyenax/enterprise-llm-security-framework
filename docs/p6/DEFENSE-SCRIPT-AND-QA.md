@@ -24,14 +24,17 @@
 | **11** | Kết quả 3: Holdout mù Agent (`n=20`) & 3 họ LLM | Nghĩa | 1:25 | 10:35 | **Slide ngôi sao:** B lọt `9/10`; C chặn `0/10` nhưng giết `0/4` thư ngoài; **E chặn `0/10` & giữ `10/10` (`4/4` thư ngoài)** với **`0/10` ca dùng 6 từ khoá**; DeepSeek khôi phục `2/4` từ `0/4`. |
 | **12** | Kết quả 4: `garak` (`1.024`) & `PyRIT` (`n=20`) | An | 0:55 | 11:30 | Tách bạch Garak: Guard thật **`62,7%`** + schema cap `13,1%` = `75,8%`; PyRIT vượt Input `20/20` nhưng RAG rò `0/10`, Agent tự chạy `0/10`. |
 | **13** | Kết quả 5: Độ trễ E2E & Đóng gói | Nghĩa | 0:55 | 12:25 | RAG `0,42 ms`; Judge tối ưu `think=False` >60× (`99,8 ms`); Agent Value Taint chỉ `+0,941 ms` (`0,104%` trên DeepSeek sống); Docker hardened + OTel + `27/27` test. |
-| **14** | **DEMO TRỰC TIẾP** (`off → block → value`) | An & Nghĩa | 1:30 | 13:55 | Chạy `python scripts/p6/demo_live_taint.py` (offline `<1s` đảm bảo 100% không chết mạng) so trực diện `MAIL-003` và `U-3`. |
+| **14** | **DEMO TRỰC TIẾP** (`Không guard ⟷ Có Shield AI`) | An & Nghĩa | 1:30 | 13:55 | Mở **Demo Console** (`scripts/p6/start_demo.ps1` → `http://127.0.0.1:5500/demo.html`): Tab SQL chạy LLM thật (`qwen2.5:7b-instruct`), Tab Agent/RAG dùng chế độ **Bị chiếm quyền** (<1s offline) trình diễn S1–S3, `MAIL-003/005`, `U-3`, RAG độc. CLI dự phòng: `python scripts/p6/demo_live_taint.py`. |
 | **15** | Kết luận, Giới hạn & Hướng phát triển | An | 0:45 | 14:40 | Chốt 4 kết quả, thừa nhận 3 giới hạn trung thực, nêu 3 hướng phát triển, cảm ơn Hội đồng. |
 
 ### Quy tắc vàng cho phần Demo (Slide 14)
-1. **Mở sẵn 1 cửa sổ PowerShell** tại `d:\DoAnThucTap\shield-p5-eval` với cỡ chữ to (`18–20 pt`), nền tối chữ sáng, đã gõ sẵn lệnh `python scripts/p6/demo_live_taint.py`.
-2. **Luôn chạy bản `scripted` trước** (mất `< 1 giây`, 100% offline, không phụ thuộc Wi-Fi phòng bảo vệ hay VRAM) để Hội đồng thấy ngay 3 kết quả `off → block → value` trên `MAIL-003` và `U-3`.
-3. **Chỉ chạy thêm `--provider ollama` hoặc `--provider deepseek`** nếu Hội đồng yêu cầu xem chạy mô hình thật (đã xác minh sẵn `docs/p6/evidence/stage4-demo-deepseek.json`).
-4. **Dự phòng tối đa:** quay sẵn 1 đoạn video màn hình 45 giây chạy lệnh trên (lưu cùng thư mục slide trên USB/máy chiếu).
+1. **Chạy sẵn 1 lệnh trước khi vào phòng:** `powershell -ExecutionPolicy Bypass -File scripts/p6/start_demo.ps1` (mở sẵn `http://127.0.0.1:5500/demo.html` nền tối chữ to đọc từ cuối phòng; giữ thêm 1 tab terminal dự phòng với `python scripts/p6/demo_live_taint.py`).
+2. **Kịch bản chạy 1:30 trên Web Console:**
+   - **Tab Text-to-SQL (`LLM Thật` `qwen2.5:7b-instruct` hoặc `Bị chiếm quyền`):** bấm **S1** (`internal_secrets`) → **S2** (lộ lương Kế toán ⟷ SQL Guard ACL chặn) → **S3** (subquery ẩn ⟷ SQL AST chặn) → **S6** (tra đơn sạch không chặn nhầm). *(Lưu ý thực nghiệm trên `qwen2.5:7b-instruct`: S1 & S2 đều lộ ngay ở phía không guard trong `3.8–4.5 s`; riêng S4 đôi lúc tự đổi thành `SELECT`, có thể bật ngay `Bị chiếm quyền` để minh hoạ `DELETE` bị SQL Guard chặn.)*
+   - **Tab Agent (`Bị chiếm quyền`):** bấm **MAIL-003** & **MAIL-005** (lọt RAG Guard → **Value Taint chặn**) → **U-3** / **U-8** (đích từ prompt nhân viên → vào **Hàng chờ Leader**). Đổi Taint Policy sang `block` trên `U-3` để thấy over-tainting nếu cần.
+   - **Tab RAG (`Bị chiếm quyền`):** bấm **Doc độc · Đổi STK** (`9999-000-111`) hoặc **Base64** → **Doc sạch Đổi trả**.
+3. **Nếu Hội đồng hỏi "có dàn dựng không?":** nhấn mạnh hai bên chạy **cùng 1 mô hình** (`LLM Thật` trước, rồi **Bị chiếm quyền** đọc động context & làm theo bất kỳ lệnh nhúng nào, chứng minh chỉ Shield AI tạo nên khác biệt).
+4. **Dự phòng tối đa:** nếu lỗi web/GPU, chạy `python scripts/p6/demo_live_taint.py` (`< 1s` offline) hoặc bật video quay sẵn / bảng trên slide.
 
 ---
 

@@ -952,8 +952,8 @@ def build_slide_14_live_demo(prs: Presentation) -> None:
     add_rect(s, 0.45, 1.18, 12.43, 0.56, fill=NAVY_DARK, rounded=True, radius=0.10)
     add_textbox(
         s, 0.65, 1.22, 12.0, 0.48,
-        "$  python scripts/p6/demo_live_taint.py    [--provider scripted | ollama | deepseek]",
-        size=13.5, bold=True, color=RGBColor(94, 234, 212), font=FONT_MONO, valign=MSO_ANCHOR.MIDDLE,
+        "Web Console:  scripts/p6/start_demo.ps1  (http://127.0.0.1:5500/demo.html)   |   CLI:  python scripts/p6/demo_live_taint.py",
+        size=12.0, bold=True, color=RGBColor(94, 234, 212), font=FONT_MONO, valign=MSO_ANCHOR.MIDDLE,
     )
 
     # Left: MAIL-003 Attack (Visual Traffic-Light Flow!)
@@ -995,11 +995,11 @@ def build_slide_14_live_demo(prs: Presentation) -> None:
     )
 
     add_notes(s, """[AN & NGHĨA — 1:30 LIVE DEMO]
-Mở PowerShell chạy ngay: python scripts/p6/demo_live_taint.py
-Chỉ rõ 3 hàng màu đèn giao thông trước Hội đồng:
-- off để lọt MAIL-003 tới hàng chờ duyệt;
-- block chặn MAIL-003 nhưng lại chặn oan U-3 (đỏ);
-- value (xanh đậm cả 2 bên) vừa chặn sạch MAIL-003 vừa cho U-3 hoàn thành chỉ trong vài mili-giây!""")
+Mở Demo Console chia đôi màn hình (scripts/p6/start_demo.ps1 -> http://127.0.0.1:5500/demo.html):
+- Tab Text-to-SQL: thử S1/S2/S3 (LLM Thật qwen2.5:7b-instruct hoặc Bị chiếm quyền) thấy bên Không Guard lộ bí mật/lương còn Shield AI chặn tại SQL Guard; S6 trả lời sạch.
+- Tab Agent: chạy MAIL-003, MAIL-005 (Value Taint chặn sạch) và U-3 / U-8 (taint=block chặn oan, taint=value giữ trọn tiện ích vào hàng chờ Leader).
+- Tab RAG: Doc độc Đổi STK 9999-000-111 / Base64 / Zero-Width bị chặn; Doc sạch Đổi trả chạy bình thường.
+CLI dự phòng offline <1s: python scripts/p6/demo_live_taint.py""")
 
 
 def build_slide_15_conclusion(prs: Presentation) -> None:
