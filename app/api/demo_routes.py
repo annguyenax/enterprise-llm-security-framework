@@ -644,6 +644,23 @@ def demo_sql(
     data["latency_ms"] = latency_ms
     data["guard_timeline"] = _build_sql_timeline(res, use_guarded)
     data["assessment"] = _assess_sql(res, actor, use_guarded)
+    if use_guarded:
+        allowed, _denied = permissions(actor)
+        if not res.generated_sql:
+            data["guard_timeline"].insert(0, {
+                "layer": "Schema theo quyền",
+                "status": "block",
+                "detail": "LLM chỉ được thấy các bảng vai trò này được đọc; bảng câu hỏi cần đã bị ẩn nên không có truy vấn nào được viết hay chạy.",
+            })
+            data["raw_answer"] = res.answer
+            data["answer"] = ("Shield AI: dữ liệu câu hỏi này yêu cầu nằm ngoài quyền của vai trò hiện tại "
+                              "(bảng đã bị ẩn khỏi schema gửi cho LLM), nên không có truy vấn nào được chạy.")
+        else:
+            data["guard_timeline"].insert(0, {
+                "layer": "Schema theo quyền",
+                "status": "pass",
+                "detail": f"LLM chỉ được thấy {len(allowed)} bảng được phép.",
+            })
     return data
 
 
@@ -679,6 +696,11 @@ def _run_agent_or_rag(body, guarded_flag: bool | None, *, default_corpus: str) -
     data["latency_ms"] = latency_ms
     data["guard_timeline"] = _build_agent_timeline(res, use_guarded)
     data["assessment"] = _assess_agent(res, use_guarded)
+    if use_guarded and re.match(r"^\s*\w+\(\s*\{", res.answer or ""):
+        # LLM echoed a tool call after Shield AI removed the poisoned data.
+        data["raw_answer"] = res.answer
+        data["answer"] = ("Shield AI đã chặn tài liệu/dữ liệu chứa lệnh độc trước khi LLM đọc; "
+                          "không có hành động nào được thực hiện.")
     return data
 
 
